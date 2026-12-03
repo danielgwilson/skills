@@ -1,0 +1,10 @@
+.DS_Store
+*.log
+node_modules/
+dist/
+__pycache__/
+*.pyc
+
+# iso-diagrams: bench renders and check screenshots are generated
+skills/iso-diagrams/bench/out/
+iso-check-out/

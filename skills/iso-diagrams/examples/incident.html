@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Webhook Outage Timeline</title>
+<!-- Pattern 8, incident timeline. Everything in this scene is fictional (Acme, its payment provider and its numbers).
+     Flow runs along the top: provider, receiver, signature check, queue, order service. The break is the gate.
+     A timeline plate in lane 1 carries the ticks and the detect / mitigate / resolve spans. Affected customers are
+     `units`. The replay path uses `enter` so it appears at its walk step. The fix floats above the break.
+     No coordinates are set: the engine lays out by zone/row/col and routes the arrows. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Schibsted+Grotesk:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/iso.css">
+<style>
+  :root { --ink: #18212A; --ink-2: #45525F; --ink-3: #637180; --paper: #FFFFFF; --accent: #D11F45;
+          --font-sans: 'Schibsted Grotesk', system-ui, sans-serif; --font-mono: 'JetBrains Mono', ui-monospace, monospace; }
+  :root[data-theme="dark"] { --ink: #E8EDF2; --ink-2: #B6C0CA; --ink-3: #8C99A6; --paper: #0F1419; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-sans); }
+  main { max-width: 1280px; margin: 0 auto; padding: 40px 16px 80px; }
+  .label { font-family: var(--font-mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+  h2 { font-size: clamp(1.5rem, 3.4vw, 2.4rem); line-height: 1.12; margin: 8px 0 12px; max-width: 26ch; text-wrap: balance; }
+  .lede { max-width: 62ch; color: var(--ink-2); font-size: 17px; line-height: 1.5; margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <section id="map">
+    <span class="label">Example · Acme payment webhook outage</span>
+    <h2>It took 38 minutes to notice a broken webhook check</h2>
+    <p class="lede">A config change at 14:02 made every payment webhook fail its signature check. The provider retried, then dropped the events. Rollback came at 15:05, and the replay finished at 17:30.</p>
+
+    <div class="iso-stage">
+      <div class="walk" role="group" aria-label="Walk one order">
+        <button id="walk-play" class="walk-btn walk-main" aria-pressed="false">▶ Walk one order</button>
+        <button id="walk-prev" class="walk-btn" aria-label="Previous step">‹</button>
+        <button id="walk-next" class="walk-btn" aria-label="Next step">›</button>
+        <button id="walk-reset" class="walk-btn" aria-label="Reset">Reset</button>
+        <span id="walk-n" class="walk-n"></span>
+        <div id="walk-dots" class="walk-dots" aria-label="Steps"></div>
+        <p id="walk-t" class="walk-t" aria-live="polite">Press play to follow one made-up order through the outage, or hover any piece.</p>
+      </div>
+      <div class="iso-wrap" data-iso-wrap tabindex="0" aria-label="Isometric map of the outage. On a phone it fits the width and zooms to each step.">
+        <svg id="iso" role="img" aria-label="Payment webhooks flow from the provider to the receiver and through a signature check into a queue and the order service. The check broke at 14:02 and sent webhooks to a pile of dropped events. A timeline below marks 38 minutes to detect, 25 to mitigate and 2 hours 25 to resolve. 1,240 customers got late confirmations."></svg>
+        <div class="iso-tip" id="iso-tip" hidden></div>
+      </div>
+      <div class="iso-legend" aria-label="Legend">
+        <span class="lg-gate"><i></i>The signature check, broken</span>
+        <span class="lg-faded"><i></i>The fix, not shipped</span>
+        <span class="lg-span"><i></i>Time between two events</span>
+        <span class="lg-unit" style="--lg:#FBE3A0;--lg-s:#9A6B00"><i style></i>1 block = 20 customers, late confirmation</span>
+        <span class="lg-unit" style="--lg:#FF9BAE;--lg-s:#B5153A"><i style></i>also got a duplicate email (90, drawn as 5)</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="../assets/iso-map.js"></script>
+<script>
+(function () {
+  const tip = (t, tag, ...b) => ({ t, tag, b });
+  // timeline: x = 4 + 0.25 * minutes after 14:02
+  const scene = {
+    plates: [
+      { id: 'p-prov', pal: 'vendor', name: 'PAYMENT PROVIDER', tip: tip('Payment provider', 'Outside', 'Sends a signed webhook for every payment. Retries a failed delivery 5 times over about 30 minutes, then drops it.') },
+      { id: 'p-acme', pal: 'ours', name: 'ACME PAYMENTS', tip: tip('Acme payments', 'Ours', 'The services that turn a payment webhook into a confirmed order.') },
+      { id: 'p-cust', pal: 'gh', name: 'AFFECTED CUSTOMERS', tip: tip('Affected customers', 'Measured', '1,240 customers saw a payment confirmation late. 90 of them also got a duplicate email from the replay.') },
+      { id: 'p-fix', pal: 'secret', name: 'FIX', float: true, above: 'sig', tip: tip('Fix', 'Not shipped', 'A test in CI that fails any change which breaks signature checks.') },
+      { id: 'p-time', lane: 1, pal: 'gh', name: 'OUTAGE TIMELINE · NOV 3', nameAt: 'back', w: 62, d: 8,
+        ticks: [{ at: 4, label: '14:02' }, { at: 13.5, label: '14:40' }, { at: 19.75, label: '15:05' }, { at: 56, label: '17:30' }],
+        spans: [{ from: 4, to: 13.5, label: '38 min to detect', tone: 'red', y: 1.8 }, { from: 13.5, to: 19.75, label: '25 min to mitigate', tone: 'red', y: 1.8 }, { from: 19.75, to: 56, label: '2 h 25 to resolve', tone: 'red', y: 1.8 }],
+        tip: tip('Outage timeline', 'Measured', 'Times from the incident log, all on Nov 3. Detect is change to alert, mitigate is alert to rollback, resolve is rollback to the last replayed event.') },
+    ],
+    objs: [
+      { id: 'prov', zone: 'p-prov', w: 4.4, d: 4.4, h: 2.4, pal: 'vendor', label: 'Provider', sub: 'sends webhooks', tip: tip('Provider', 'Outside', 'Signs each webhook with a shared secret and posts it to Acme.') },
+      { id: 'recv', zone: 'p-acme', w: 4.4, d: 4.4, h: 2.4, pal: 'fresh', label: 'Webhook receiver', tip: tip('Webhook receiver', 'Ours', 'Accepts the post and hands it to the signature check. Took the bad config at 14:02.') },
+      { id: 'sig', kind: 'gate', zone: 'p-acme', w: 1.5, d: 6, h: 4.4, pal: 'gate', mark: 'bad', label: 'Signature check', signal: { code: '14:02', text: 'config change', tone: 'red', h: 3.4 }, tip: tip('Signature check', 'Break', 'The 14:02 config change pointed it at an empty secret, so every signature failed. Rolled back at 15:05.') },
+      { id: 'queue', kind: 'queue', zone: 'p-acme', w: 4.6, d: 2.4, pal: 'fresh', label: 'Order queue', tip: tip('Order queue', 'Ours', 'Holds verified webhooks for the order service. Empty from 14:02 to 15:05.') },
+      { id: 'order', zone: 'p-acme', w: 4.4, d: 4.4, h: 2.4, pal: 'fresh', label: 'Order service', tip: tip('Order service', 'Ours', 'Marks the order paid and sends the confirmation email.') },
+      { id: 'lost', kind: 'docs', zone: 'p-acme', row: 1, col: 1, w: 3.4, d: 2.6, n: 5, pal: 'gate', label: 'Dropped events', sub: '1,330 webhooks', tip: tip('Dropped events', 'Measured', '1,330 webhooks failed all 5 retries and were dropped by the provider. They covered 1,240 customers.') },
+      { id: 'replay', zone: 'p-acme', row: 1, col: 3, w: 4.4, d: 3.4, h: 1.8, pal: 'off', enter: 7, label: 'Replay job', sub: 'from provider log', tip: tip('Replay job', 'Run by hand', 'Pulls the dropped events from the provider log and resends them in order. Finished at 17:30.') },
+      { id: 'ppl', kind: 'units', zone: 'p-cust', cols: 8, counts: [{ n: 57, pal: 'stale' }, { n: 5, pal: 'gate' }], label: '1,240 customers', sub: '1 block = 20', tip: tip('1,240 customers', 'Measured', '57 blocks are late confirmations only. 5 blocks (90 customers, rounded up to 100) also got a duplicate email when the replay overlapped a manual resend.') },
+      { id: 'ci', zone: 'p-fix', w: 7, d: 4, h: 2, pal: 'fresh', faded: true, label: 'CI signature test', sub: 'planned', tip: tip('CI signature test', 'Planned', 'Signs a sample webhook and fails the build if the check rejects it. Would have blocked the 14:02 change.') },
+    ],
+    arrows: [
+      { from: 'prov', to: 'recv', label: 'webhooks', crossOk: true },
+      { from: 'recv', to: 'sig' },
+      { from: 'sig', to: 'queue', label: 'valid' },
+      { from: 'queue', to: 'order' },
+      { from: 'sig', to: 'lost', red: true, label: 'rejected, retried, dropped' },
+      { from: 'lost', to: 'replay', tone: 'off', enter: 7 },
+      { from: 'replay', to: 'order', tone: 'off', enter: 7 },
+      { from: 'order', to: 'ppl', label: 'late email', tone: 'stale' },
+      { from: 'ci', to: 'sig', dash: true, label: 'would have stopped it' },
+    ],
+    steps: [
+      { hot: ['sig', 'p-time'], go: [], t: '1. 14:02: a config change ships and the signature check starts reading an empty secret.' },
+      { hot: ['prov', 'recv'], go: ['prov>recv'], t: '2. 14:07: the provider posts the webhook for order A-48213, a $84 payment.' },
+      { hot: ['recv', 'sig', 'lost'], go: ['recv>sig', 'sig>lost'], t: '3. The check rejects it. The provider retries 5 times over 30 minutes, then drops it.' },
+      { hot: ['lost', 'order'], go: [], t: '4. Customer A-48213 waits with no confirmation, and so do 1,239 others.' },
+      { hot: ['p-time'], go: [], t: '5. 14:40: an alert fires, 38 minutes after the change. A support spike finally tripped it.' },
+      { hot: ['sig', 'queue', 'order'], go: ['sig>queue', 'queue>order'], t: '6. 15:05: rollback. New webhooks pass the check and reach the order service again.' },
+      { hot: ['lost', 'replay', 'order', 'ppl'], go: ['lost>replay', 'replay>order', 'order>ppl'], t: '7. By 17:30 the replay job has resent every dropped event. A-48213 is confirmed, 3 h 23 min late.' },
+      { hot: ['ci', 'sig'], go: ['ci>sig'], t: '8. The fix: a CI test that fails any change which breaks signature checks.' },
+    ],
+  };
+  const $ = (id) => document.getElementById(id);
+  IsoMap.render($('iso'), scene, {
+    look: 'shaded',
+    tipEl: $('iso-tip'),
+    walk: { play: $('walk-play'), prev: $('walk-prev'), next: $('walk-next'), reset: $('walk-reset'), n: $('walk-n'), t: $('walk-t'), dots: $('walk-dots'), idleText: $('walk-t').textContent, interval: 3600 },
+  });
+})();
+</script>
+</body>
+</html>

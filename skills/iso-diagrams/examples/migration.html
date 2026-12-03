@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reporting Jobs Migration</title>
+<!-- Worked example for Pattern 7 (migration, before and after): what changed shape, drawn as one scene in two states.
+     Everything in this scene is FICTIONAL: the company (Acme), the job names, the dates and every number.
+     One scene, rendered twice with IsoMap.renderSet so each piece keeps its position. The before map is static
+     (no walk, no step badges); only the "now" map carries the walk. fill / hatch / mark carry how far each job has moved.
+     No coordinates are set; the engine lays out by zone/row/col, routes arrows and places labels. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Schibsted+Grotesk:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/iso.css">
+<style>
+  :root { --ink: #18212A; --ink-2: #45525F; --ink-3: #637180; --paper: #FFFFFF; --accent: #D11F45;
+          --font-sans: 'Schibsted Grotesk', system-ui, sans-serif; --font-mono: 'JetBrains Mono', ui-monospace, monospace; }
+  :root[data-theme="dark"] { --ink: #E8EDF2; --ink-2: #B6C0CA; --ink-3: #8C99A6; --paper: #0F1419; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-sans); }
+  main { max-width: 1280px; margin: 0 auto; padding: 40px 16px 80px; }
+  .label { font-family: var(--font-mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+  h2 { font-size: clamp(1.5rem, 3.4vw, 2.4rem); line-height: 1.12; margin: 8px 0 12px; max-width: 26ch; text-wrap: balance; }
+  .lede { max-width: 62ch; color: var(--ink-2); font-size: 17px; line-height: 1.5; margin: 0; }
+  /* the walk and legend sit above and below the pair here, not floated over the first map */
+  .iso-stage .iso-legend { flex-direction: row; flex-wrap: wrap; gap: 8px 22px; margin-top: 16px; }
+  .iso-stage .walk-t { min-height: 0; }
+</style>
+</head>
+<body>
+<main>
+  <section id="map">
+    <span class="label">Acme data team · reporting jobs</span>
+    <h2>Three of five reporting jobs have left the cron server</h2>
+    <p class="lede">The old cron server shuts down on Nov 30. One job is running in shadow mode beside the old one, and one has not been started.</p>
+
+    <div class="iso-stage pair">
+      <div class="walk" role="group" aria-label="Walk one report">
+          <button id="walk-play" class="walk-btn walk-main" aria-pressed="false">▶ Walk the churn report</button>
+          <button id="walk-prev" class="walk-btn" aria-label="Previous step">‹</button>
+          <button id="walk-next" class="walk-btn" aria-label="Next step">›</button>
+          <button id="walk-reset" class="walk-btn" aria-label="Reset">Reset</button>
+          <span id="walk-n" class="walk-n"></span>
+          <div id="walk-dots" class="walk-dots" aria-label="Steps"></div>
+          <p id="walk-t" class="walk-t" aria-live="polite">Press play to follow the weekly churn report off the cron server, or hover any piece.</p>
+        </div>
+      <div class="iso-pair">
+        <div>
+          <div class="iso-pair-cap">Before · Oct 20</div>
+          <div class="iso-wrap" data-iso-wrap tabindex="0" aria-label="Before: all five reporting jobs run on the old cron server.">
+            <svg id="iso-before" role="img" aria-label="Before: the old cron server runs all five reporting jobs. The managed workflow service runs none."></svg>
+          </div>
+        </div>
+        <div>
+          <div class="iso-pair-cap">Now · Nov 14</div>
+          <div class="iso-wrap" data-iso-wrap tabindex="0" aria-label="Now: three jobs run on the managed workflow service, one in shadow mode on both, one still on cron. On a phone it fits the width and zooms to each step.">
+            <svg id="iso-after" role="img" aria-label="Now: three jobs run on the managed workflow service, the invoice export runs in shadow mode on both servers, and the partner usage job is still only on the old cron server, which shuts down Nov 30."></svg>
+            <div class="iso-tip" id="iso-tip" hidden></div>
+          </div>
+        </div>
+      </div>
+      <div class="iso-legend" aria-label="Legend">
+          <span class="lg-exist"><i></i>Old cron server</span>
+          <span class="lg-fresh"><i></i>Managed workflow service</span>
+          <span class="lg-fill"><i></i>Solid share = moved (green check: done)</span>
+          <span class="lg-hatch"><i></i>Shadow mode: runs on both</span>
+          <span class="lg-faded"><i></i>Dashed: not moved yet, or retired on cron</span>
+          <span class="lg-signal"><i></i>Shutdown deadline</span>
+        </div>
+    </div>
+  </section>
+</main>
+
+<script src="../assets/iso-map.js"></script>
+<script>
+(function () {
+  const tip = (t, tag, ...b) => ({ t, tag, b });
+  // five jobs, each drawn twice in the same row: on the old server (o) and on the managed service (n)
+  const JOBS = [
+    { k: 1, name: 'Daily revenue', at: 'Moved Oct 24', end: 'moved', note: 'Runs at 05:00. Moved and checked; the cron line is deleted.' },
+    { k: 2, name: 'Weekly churn', at: 'Moved Nov 3', end: 'moved', note: 'Mondays 06:00. Two weeks in shadow mode with identical output, then cut over.' },
+    { k: 3, name: 'Ops handoff', at: 'Moved Nov 7', end: 'moved', note: 'Weekdays 07:30. The simplest of the five.' },
+    { k: 4, name: 'Invoice export', at: 'Shadow mode', end: 'shadow', note: 'Runs on both servers since Nov 10. Output differs on 2 of 5 nights (rounding), so it is not cut over yet.' },
+    { k: 5, name: 'Partner usage', at: 'Not started', end: 'todo', note: 'Calls a partner API from a fixed IP. Needs an allow-list request first, and that request has no owner yet.' },
+  ];
+  const oldObj = (j) => ({
+    id: 'o' + j.k, zone: 'old', row: j.k - 1, w: 4, d: 2.2, h: 1.6, pal: 'exist', label: j.name,
+    states: j.end === 'moved' ? { after: { faded: true } } : {},
+    ...(j.k === 5 ? { signal: { code: 'NOV 30', text: 'server shuts down', tone: 'red', h: 3.5 } } : {}),
+    tip: tip(j.name + ' on cron', j.end === 'moved' ? 'Retired' : 'Still running', j.end === 'moved' ? 'The cron line was deleted when the job moved.' : 'Still runs from the old server, which shuts down Nov 30.'),
+  });
+  const newObj = (j) => ({
+    id: 'n' + j.k, zone: 'new', row: j.k - 1, w: 4, d: 2.2, h: 1.6, pal: 'fresh', fill: 0, faded: true, label: j.name,
+    states: { after: j.end === 'moved' ? { faded: false, fill: 1, mark: 'ok' } : j.end === 'shadow' ? { faded: false, hatch: true, fill: 0.5, sub: 'shadow' } : { sub: 'not started' } },
+    tip: tip(j.name + ' on workflows', j.at, j.note),
+  });
+  const scene = {
+    layout: { rowGap: 4.5, plateGap: 6 },
+    plates: [
+      { id: 'old', pal: 'gh', name: 'OLD CRON SERVER', tip: tip('Old cron server', 'Existing', 'One VM, five crontab lines, no run history or retries. Retires Nov 30.') },
+      { id: 'new', pal: 'ours', name: 'MANAGED WORKFLOWS', tip: tip('Managed workflows', 'Vendor service', 'A hosted workflow service with retries, run history and alerts to the job owner.') },
+    ],
+    objs: [...JOBS.map(oldObj), ...JOBS.map(newObj)],
+    // one straight arrow per row: where each job is moving to
+    arrows: JOBS.map((j) => ({ from: 'o' + j.k, to: 'n' + j.k, dash: true, states: j.end === 'moved' ? { after: { dash: false } } : {} })),
+    steps: [
+      { hot: ['o2'], t: '1. Until Nov 3 the weekly churn report ran from one crontab line on the old server, Mondays at 06:00.' },
+      { hot: ['o2', 'n2'], go: ['o2>n2'], t: '2. It was rebuilt as a workflow and ran on both servers for two weeks. The output matched each Monday.' },
+      { hot: ['n2'], t: '3. Nov 3: the cron line was deleted. A failed run now retries and alerts its owner, Dana.' },
+      { hot: ['n1', 'n3'], t: '4. Daily revenue and Ops handoff followed. Three of five jobs are off the cron server.' },
+      { hot: ['o4', 'n4'], go: ['o4>n4'], t: '5. Invoice export is still in shadow mode: its output differs on 2 of 5 nights.' },
+      { hot: ['o5', 'n5'], t: '6. Partner usage has not started and still depends on the server that shuts down Nov 30.' },
+    ],
+  };
+  const $ = (id) => document.getElementById(id);
+  const clone = () => JSON.parse(JSON.stringify(scene));
+  IsoMap.renderSet([
+    { svg: $('iso-before'), scene: clone(), opts: { look: 'shaded', state: 'before', static: true, badges: false } },
+    { svg: $('iso-after'), scene: clone(), opts: {
+      look: 'shaded', state: 'after', tipEl: $('iso-tip'),
+      walk: { play: $('walk-play'), prev: $('walk-prev'), next: $('walk-next'), reset: $('walk-reset'), n: $('walk-n'), t: $('walk-t'), dots: $('walk-dots'), idleText: $('walk-t').textContent, interval: 3600 } } },
+  ]);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prop Catalog</title>
+<!-- Every prop on a round plot, with a few built-in kinds in the last row to judge the family resemblance.
+     ?look=outline|shaded|quiet   ?pal=mixed (default) | exist | paper | fresh ...   ?one=factory (just that kind, large, for crops)   ?n=3 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/iso.css">
+<style>
+  :root { --ink: #18212A; --ink-2: #45525F; --ink-3: #637180; --paper: #FFFFFF; --accent: #D11F45; --font-sans: 'Schibsted Grotesk', system-ui, sans-serif; --font-mono: 'JetBrains Mono', ui-monospace, monospace; --font-mono: ui-monospace, Menlo, monospace; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-sans); }
+  .iso-wrap { margin: 0; border: 0; padding: 0; }
+  .iso-wrap svg { min-width: 0; }
+</style>
+</head>
+<body>
+<div class="iso-wrap iso-fit" data-iso-wrap><svg id="iso" role="img" aria-label="Catalog of props"></svg></div>
+<script src="../assets/iso-map.js"></script>
+<script src="../assets/props.js"></script>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search), look = q.get('look') || 'outline', palQ = q.get('pal') || 'mixed', one = q.get('one');
+  // [id, kind, label, pal, w, d, h, extra]
+  const PROPS = [
+    ['factory', 'factory', 'factory', 'exist', 5, 5, 3.4],
+    ['warehouse', 'warehouse', 'warehouse', 'exist', 5.4, 3.4, 3.2],
+    ['truck', 'truck', 'truck', 'blue', 5, 2.6, 2.6],
+    ['crate1', 'crate', 'crate', 'key', 3.4, 3.4, 2],
+    ['crate5', 'crate', 'crates (n=5)', 'exist', 4.6, 4.6, 2, { n: 5 }],
+    ['towers', 'towers', 'towers', 'exist', 5, 5, 5.6],
+    ['check1', 'checklist', 'checklist', 'exist', 3.4, 1.2, 3.4],
+    ['check3', 'checklist', 'checklists (n=3)', 'vendor', 5.6, 1.8, 3.4, { n: 3 }],
+    ['warning', 'warning', 'warning', 'stale', 5, 1.6, 4.2],
+    ['phone', 'phone', 'phone', 'exist', 3, 1.4, 3.2],
+    ['fx', 'fxstack', 'fx stack', 'fresh', 3.2, 3.2, 1.6],
+    ['silo1', 'silo', 'silo', 'exist', 4, 4, 5, { lab: [-60, 6] }],
+    ['silo2', 'silo', 'silos (n=2)', 'exist', 5.4, 4, 5, { n: 2 }],
+    ['container', 'container', 'container', 'teal', 5.4, 2, 1.8, { n: 1 }],
+    ['shelving', 'shelving', 'shelving', 'exist', 5, 2, 3.4],
+    // built-ins, same footprint class
+    ['b-box', 'box', 'box', 'exist', 3, 3, 2.4],
+    ['b-cyl', 'cyl', 'cyl', 'exist', 3, 3, 3.4],
+    ['b-gate', 'gate', 'gate', 'gate', 3.4, 2.4, 4],
+    ['b-chip', 'chip', 'chip', 'fresh', 3, 3, 0.8],
+    ['b-docs', 'docs', 'docs', 'paper', 3, 3, 0],
+  ];
+  IsoMap.defineKind('plotted', { draw(k, g, o, p, fx) { const cx = o.x + o.w / 2, cy = o.y + o.d / 2, R = Math.max(o.w, o.d) * 0.7; k.cyl(g, cx - R, cy - R, o.z, 2 * R, 2 * R, 0.14, k.pal.paper, { bands: false, sw: 1 }); const o2 = Object.assign({}, o, { z: o.z + 0.14 }); return IsoMap.kinds[o.base].draw(k, g, o2, p, fx); } });
+  const COLS = 5, CELL = 9.4;
+  const pals = ['exist', 'paper', 'fresh', 'blue', 'vendor', 'teal', 'key', 'stale'];
+  const objs = [];
+  const list = one ? PROPS.filter(r => r[1] === one) : PROPS;
+  list.forEach((r, i) => {
+    const [id, kind, label, pal, w0, d0, h0, ex] = r, big = one ? 1.4 : 1, w = w0 * big, d = d0 * big, h = h0 * big;
+    const c = one ? 0 : i % COLS, rr = one ? i : Math.floor(i / COLS), cx = 1.5 + CELL * (c + 0.5), cy = 1.5 + CELL * (rr + 0.5);
+    const o = Object.assign({ id, kind, label, pal: palQ === 'mixed' ? pal : palQ, x: cx - w / 2, y: cy - d / 2, z: 0.6, w, d, h, below: true }, ex || {});
+    if (q.get('n')) o.n = +q.get('n');
+    if (id.startsWith('b-')) { o.base = kind; o.kind = 'plotted'; } else o.plot = true;
+    objs.push(o);
+  });
+  const rows = one ? list.length : Math.ceil(list.length / COLS);
+  const plates = [{ id: 'floor', x: 0, y: 0, w: (one ? 1 : COLS) * CELL + 3, d: rows * CELL + 3, pal: 'gh', name: 'props, ' + look }];
+  const scene = { plates, objs };
+  IsoMap.render(document.getElementById('iso'), scene, { look, static: false, scale: +(q.get('scale') || 15), badges: false });
+})();
+</script>
+</body>
+</html>

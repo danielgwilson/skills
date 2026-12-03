@@ -1,0 +1,141 @@
+/* iso.css: styles for assets/iso-map.js (map, tooltip, walk player, legend).
+   Works inside a styled page or alone: every token has a fallback.
+   The SVG uses literal light colors, so its frame keeps a white ground in dark theme, like a screenshot. */
+
+.iso-stage { position: relative; }
+.iso-wrap { position: relative; overflow-x: auto; margin-top: var(--space-5, 24px); border-top: var(--border-strong, 1.5px solid #18212A); border-bottom: var(--border-hair, 1px solid #E3E8ED); padding: var(--space-3, 12px) 0; background: #FFFFFF; }
+.iso-wrap svg { display: block; width: 100%; min-width: var(--iso-min, 980px); height: auto; }
+.iso-wrap.iso-fit svg { min-width: 0; }
+.iso-wrap svg text { font-family: var(--font-sans, 'Schibsted Grotesk', system-ui, sans-serif); }
+.iso-wrap svg .mono { font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace); }
+.iso-wrap svg .olab, .iso-wrap svg .alab { paint-order: stroke; stroke: #FFFFFF; stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.iso-wrap svg .badge { pointer-events: none; }
+.iso-wrap svg .obj { cursor: pointer; outline: none; }
+.iso-wrap svg .lab-live { cursor: pointer; } /* a name, chip or badge lights its thing on hover: the engine turns its pointer events back on */
+.iso-wrap svg .obj, .iso-wrap svg .arrow, .iso-wrap svg .olab, .iso-wrap svg .alab, .iso-wrap svg .badge { transition: opacity .15s; }
+.iso-wrap svg.focusing .obj:not(.hot):not(.plate) { opacity: .28; }
+.iso-wrap svg.focusing .plate:not(.hot) { opacity: .55; }
+.iso-wrap svg.focusing .arrow:not(.hot), .iso-wrap svg.focusing .alab:not(.hot) { opacity: .15; }
+.iso-wrap svg.focusing .olab:not(.hot), .iso-wrap svg.focusing .badge:not(.hot) { opacity: .25; }
+.iso-wrap svg.focusing .card:not(.hot), .iso-wrap svg.focusing .idx-item:not(.hot) { opacity: .25; } /* notes on the glass dim with the thing they name */
+.iso-wrap svg .obj.hot:not(.plate) .f { stroke-width: 2; }
+.iso-wrap svg .obj:focus-visible .f { stroke: var(--accent, #D11F45); stroke-width: 2.4; }
+.iso-wrap svg .walkdot { filter: drop-shadow(0 1px 3px rgba(209,31,69,.45)); }
+@keyframes iso-pulse { 0% { r: 8; opacity: .55; } 100% { r: 18; opacity: 0; } }
+.iso-wrap svg .pulse { animation: iso-pulse 1.8s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .iso-wrap svg .pulse { animation: none; } }
+
+/* dark tooltip; .plan-tip is the older name, kept so pages built on plan-visuals.css still match */
+.iso-tip, .plan-tip { position: absolute; z-index: 5; width: 300px; max-width: calc(100vw - 48px); background: #18212A; color: #EEF2F7; padding: 12px 14px; font-size: 13.5px; line-height: 1.45; pointer-events: none; box-shadow: 0 8px 24px rgba(11,16,22,.18); }
+.iso-tip b, .plan-tip b { display: block; font-size: 15px; margin: 4px 0 6px; color: #FFFFFF; }
+.iso-tip p, .plan-tip p { margin: 0 0 6px; color: #C9D2DC; }
+.iso-tip p:last-child, .plan-tip p:last-child { margin-bottom: 0; }
+.iso-tip .tip-tag, .plan-tip .tip-tag { font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: #FF9BAE; }
+
+/* walk controls: above the map on narrow screens, in the map's empty top-left corner on wide ones */
+.walk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: var(--space-5, 24px); }
+.walk-btn { font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace); font-size: 12.5px; letter-spacing: .04em; padding: 8px 12px; border: 1.4px solid var(--ink, #18212A); background: var(--paper, #FFFFFF); color: var(--ink, #18212A); cursor: pointer; border-radius: 2px; }
+.walk-main { background: var(--ink, #18212A); color: var(--paper, #FFFFFF); }
+.walk-n { font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace); font-size: 12.5px; color: var(--ink-3, #637180); min-width: 4.5em; }
+.walk-t { flex: 1 1 100%; margin: 4px 0 0; min-height: 2.9em; color: var(--ink, #18212A); max-width: 70ch; }
+.iso-legend { display: flex; flex-wrap: wrap; gap: var(--space-3, 12px) var(--space-5, 24px); margin-top: var(--space-4, 16px); font-size: var(--fs-100, 14px); color: var(--ink-2, #45525F); }
+.iso-legend span { display: inline-flex; align-items: center; gap: 8px; }
+.iso-legend i { width: 16px; height: 16px; display: inline-block; border: 1.4px solid; }
+.iso-legend .lg-new i, .iso-legend .lg-fresh i { background: #DCD3FF; border-color: #4B32C3; }
+.iso-legend .lg-exist i { background: #DFE4E9; border-color: #637180; }
+.iso-legend .lg-gate i { background: #F84866; border-color: #B5153A; }
+.iso-legend .lg-key i { background: #FFD2BD; border-color: #B4501F; }
+.iso-legend .lg-vendor i { background: #C4EBF7; border-color: #0E7A99; }
+.iso-legend .lg-outside i { background: #FFFFFF; border: 1.4px dashed #8C99A6; }
+.iso-legend .lg-off i { background: #BDEBD3; border-color: #0E8A52; }
+.iso-legend .lg-stale i { background: #FBE3A0; border-color: #9A6B00; }
+.iso-legend .lg-main i { background: #2A343E; border-color: #0B1016; }
+.iso-legend .lg-faded i { background: #F3F0FF; border: 1.4px dashed #7B66E0; opacity: .75; }
+.iso-legend .lg-hatch i { background: repeating-linear-gradient(125deg, #DCD3FF 0 3px, #8F7EE6 3px 4.5px); border-color: #4B32C3; }
+.iso-legend .lg-fill i { background: linear-gradient(to top, #DCD3FF 0 55%, #FFFFFF 55%); border: 1.4px dashed #4B32C3; }
+.iso-legend .lg-unit i { width: 10px; height: 10px; background: var(--lg, #DFE4E9); border-color: var(--lg-s, #637180); }
+.iso-legend .lg-signal i { width: 2px; height: 16px; border: 0; background: #D11F45; margin: 0 7px; }
+.iso-legend .lg-band i { height: 8px; border: 0; background: #C7CFD7; }
+.iso-legend .lg-tether i { height: 0; border: 0; border-top: 2px dotted #8C99A6; }
+
+/* walk: step dots show the whole route and jump to any step; walked arrows stay tinted */
+.walk-dots { display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 100%; }
+.walk-dot { font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace); font-size: 10.5px; min-width: 24px; height: 22px; padding: 0 5px; border: 1.2px solid #C7CFD7; background: var(--paper, #FFFFFF); color: var(--ink-3, #637180); cursor: pointer; border-radius: 2px; }
+.walk-dot.done { border-color: #FF9BAE; color: #B5153A; }
+.walk-dot.on { background: #D11F45; border-color: #D11F45; color: #FFFFFF; }
+.iso-wrap svg .arrow.visited polyline:not(.band) { stroke: #F84866; }
+.iso-wrap svg .arrow.visited polygon { fill: #F84866; }
+.iso-wrap svg.focusing .arrow.visited:not(.hot) { opacity: .55; }
+.iso-wrap svg.focusing .signal:not(.hot) { opacity: .3; }
+.iso-wrap svg .signal { pointer-events: none; transition: opacity .15s; }
+
+/* lit looks: no ink outlines on solids, quiet mono labels like the codebase dashboards */
+.iso-wrap svg.look-lit .olab:not(.sub), .iso-wrap svg.look-lit-dark .olab:not(.sub) { font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; }
+.iso-wrap svg.look-lit .plate-name, .iso-wrap svg.look-lit-dark .plate-name { font-weight: 600; opacity: .85; }
+.iso-wrap.iso-dark { background: #07090C; border-top-color: #2E3843; border-bottom-color: #1A2027; }
+.iso-wrap svg.look-lit-dark .olab, .iso-wrap svg.look-lit-dark .alab { stroke: #07090C; }
+.iso-wrap svg.look-lit-dark .olab:not(.sub) { fill: #E9EDF1; }
+.iso-wrap svg.look-lit-dark .olab.sub, .iso-wrap svg.look-lit-dark .alab { fill: #9AA5B1; }
+.iso-wrap svg.look-lit-dark .alab[fill="#B5153A"], .iso-wrap svg.look-lit-dark .olab[fill="#B5153A"] { fill: #FF8FA3; }
+/* the walk panel and legend float over the map on wide screens, so they follow its room */
+.iso-stage.iso-dark-stage .walk-t, .iso-stage.iso-dark-stage .iso-legend { color: #C9D2DC; }
+.iso-stage.iso-dark-stage .walk-n { color: #8C99A6; }
+@media (min-width: 1000px) { .iso-stage.iso-dark-stage .walk-btn:not(.walk-main) { background: #0F1419; color: #E9EDF1; border-color: #56616D; } .iso-stage.iso-dark-stage .walk-main { background: #E9EDF1; color: #07090C; border-color: #E9EDF1; } }
+@media (min-width: 1000px) {
+  .iso-stage .walk { position: absolute; z-index: 3; top: 18px; left: 0; width: 430px; margin: 0; }
+  .iso-stage .walk-t { font-size: 15.5px; min-height: 5.2em; }
+  .iso-stage .iso-legend { position: absolute; z-index: 3; left: 0; bottom: 20px; width: 260px; flex-direction: column; gap: 8px; margin: 0; }
+  /* when the flow starts top-left, float the walk top-right instead (the back-right corner of most scenes is empty) */
+  .iso-stage.walk-right .walk { left: auto; right: 0; }
+}
+
+/* before / after: two maps drawn with IsoMap.renderSet, side by side on wide screens, stacked on phones */
+.iso-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4, 16px); margin-top: var(--space-5, 24px); }
+.iso-pair .iso-wrap { margin-top: var(--space-2, 8px); }
+.iso-pair .iso-wrap svg { min-width: 0; }
+.iso-pair-cap { font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3, #637180); }
+@media (max-width: 760px) { .iso-pair { grid-template-columns: minmax(0, 1fr); } }
+
+
+/* v4 */
+/* see-through occluders: whatever stands in front of a highlighted object */
+.iso-wrap svg .obj.xray { opacity: .14 !important; }
+/* the map builds up during a walk: objects with `enter` wait until their step */
+.iso-wrap svg .pending { opacity: .05 !important; }
+.iso-wrap svg .leader { pointer-events: none; }
+.iso-wrap svg.focusing .leader:not(.hot) { opacity: .25; }
+.iso-wrap svg .open-cross { pointer-events: none; }
+/* any legend swatch can take a palette colour: <span class="lg-unit" style="--lg:#FF9BAE;--lg-s:#B5153A"> */
+.iso-legend [class^="lg-"] i[style] { background: var(--lg); border-color: var(--lg-s, var(--lg)); }
+.iso-legend .lg-ctx i { background: #EEF1F4; border-color: #AEB8C2; }
+.iso-legend .lg-trust i { background: #F8F6FF; border: 2.5px solid #7B66E0; }
+.iso-legend .lg-open i { width: 11px; height: 11px; border-radius: 50%; background: #FFFFFF; border: 2.2px solid #D11F45; }
+.iso-legend .lg-span i { width: 18px; height: 6px; background: none; border: 2px solid #D11F45; border-top: 0; }
+/* screen-reader version of the map: the steps in order */
+.iso-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* a before/after pair: the walk sits above the pair and the legend below, instead of floating over a map */
+.iso-stage.pair .walk, .iso-stage.pair .iso-legend { position: static !important; max-width: none; margin: 0 0 12px; }
+.iso-stage.pair .iso-legend { margin: 12px 0 0; }
+/* status mark swatches, matching mark: 'ok' | 'bad' | 'warn' | 'wait' */
+.iso-legend .lg-ok i, .iso-legend .lg-bad i, .iso-legend .lg-warn i, .iso-legend .lg-wait i { width: 12px; height: 12px; border-radius: 2.5px; border: 0; }
+.iso-legend .lg-ok i { background: #0E8A52; } .iso-legend .lg-bad i { background: #D11F45; } .iso-legend .lg-warn i { background: #B48A00; } .iso-legend .lg-wait i { background: #637180; }
+
+/* shaded and quiet looks: chips carry the names, so no halo; quieter floor names; eased lines */
+.iso-wrap svg.look-shaded .olab, .iso-wrap svg.look-shaded .alab { stroke: none; }
+
+.iso-wrap svg.look-shaded .olab.sub { font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace); letter-spacing: -.01em; }
+.iso-wrap svg.look-shaded .alab { font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace); font-size: 10.5px; }
+.iso-wrap svg.look-shaded .plate-name { font-weight: 600; opacity: .72; }
+.iso-wrap svg.look-shaded .chip, .iso-wrap svg.look-shaded .alab-bg { pointer-events: none; transition: opacity .15s; }
+.iso-wrap svg.look-shaded.focusing .chip:not(.hot), .iso-wrap svg.look-shaded.focusing .alab-bg { opacity: .25; }
+.iso-wrap svg.look-shaded .arrow.visited path.line { stroke: #F84866; }
+.iso-wrap svg.look-shaded .obj.hot:not(.plate) .f { stroke-width: .5; }
+
+.iso-wrap svg.look-shaded .olab:not(.sub) { font-size: 11.5px; font-weight: 600; }
+.iso-wrap svg.look-shaded.focusing .lattice { opacity: .6; }
+
+/* the look switch: three plain buttons; the engine keeps aria-pressed on the one in use */
+.iso-looks { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.iso-looks .walk-btn { padding: 6px 10px; font-size: 11.5px; border-color: #C7CFD7; color: var(--ink-2, #45525F); }
+.iso-looks .walk-btn[aria-pressed="true"] { background: var(--ink, #18212A); border-color: var(--ink, #18212A); color: var(--paper, #FFFFFF); }
+.iso-looks-lab { font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3, #637180); margin-right: 4px; }

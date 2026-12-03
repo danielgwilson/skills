@@ -1,0 +1,14 @@
+{
+  "name": "danielgwilson",
+  "version": "0.1.0",
+  "description": "Agent skills from Daniel G Wilson. First up: isometric 3D diagrams for pages and decks.",
+  "author": {
+    "name": "Daniel G Wilson",
+    "url": "https://github.com/danielgwilson"
+  },
+  "homepage": "https://github.com/danielgwilson/skills",
+  "repository": "https://github.com/danielgwilson/skills",
+  "license": "MIT",
+  "keywords": ["skills", "diagrams", "isometric", "architecture", "visualization"],
+  "skills": ["./skills/iso-diagrams"]
+}

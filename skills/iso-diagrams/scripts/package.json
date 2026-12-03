@@ -1,0 +1,13 @@
+{
+  "name": "iso-diagrams-scripts",
+  "version": "7.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "npm install --no-audit --no-fund && npx playwright install chromium",
+    "check": "node iso-check.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.48.0"
+  }
+}

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>On-call Ownership Map</title>
+<!-- Worked example for Pattern 6 (ownership): who owns what, and what has no owner.
+     Everything in this scene is FICTIONAL: the company (Acme), its platform team, the people and every number.
+     Area height = pages last quarter, printed on each area. Owners stand in front of their area, backups are
+     dotted tether lines, and the areas nobody owns sit on their own dashed plate. No gate: the story has no control.
+     No coordinates are set; the engine lays out by zone/row/col, routes the arrows and places labels. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Schibsted+Grotesk:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/iso.css">
+<style>
+  :root { --ink: #18212A; --ink-2: #45525F; --ink-3: #637180; --paper: #FFFFFF; --accent: #D11F45;
+          --font-sans: 'Schibsted Grotesk', system-ui, sans-serif; --font-mono: 'JetBrains Mono', ui-monospace, monospace; }
+  :root[data-theme="dark"] { --ink: #E8EDF2; --ink-2: #B6C0CA; --ink-3: #8C99A6; --paper: #0F1419; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-sans); }
+  main { max-width: 1280px; margin: 0 auto; padding: 40px 16px 80px; }
+  .label { font-family: var(--font-mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+  h2 { font-size: clamp(1.5rem, 3.4vw, 2.4rem); line-height: 1.12; margin: 8px 0 12px; max-width: 26ch; text-wrap: balance; }
+  .lede { max-width: 62ch; color: var(--ink-2); font-size: 17px; line-height: 1.5; margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <section id="map">
+    <span class="label">Acme platform team · on-call, last quarter</span>
+    <h2>The area that paged most has no owner</h2>
+    <p class="lede">Seven service areas, five on the rotation. Data sync took 88 pages last quarter, more than any owned area, and nobody is named to answer it. Two of the owners have no backup.</p>
+
+    <div class="iso-stage">
+      <div class="walk" role="group" aria-label="Walk one page alert">
+        <button id="walk-play" class="walk-btn walk-main" aria-pressed="false">▶ Walk one page alert</button>
+        <button id="walk-prev" class="walk-btn" aria-label="Previous step">‹</button>
+        <button id="walk-next" class="walk-btn" aria-label="Next step">›</button>
+        <button id="walk-reset" class="walk-btn" aria-label="Reset">Reset</button>
+        <span id="walk-n" class="walk-n"></span>
+        <div id="walk-dots" class="walk-dots" aria-label="Steps"></div>
+        <p id="walk-t" class="walk-t" aria-live="polite">Press play to follow one 3 a.m. alert from Data sync, or hover any piece.</p>
+      </div>
+      <div class="iso-wrap" data-iso-wrap tabindex="0" aria-label="Isometric map of on-call ownership. On a phone it fits the width and zooms to each step.">
+        <svg id="iso" role="img" aria-label="Five service areas on the on-call rotation, each with an owner standing in front; three owners have a backup and two do not. Two areas sit on a dashed plate with no owner. Data sync, one of them, is the tallest at 88 pages last quarter."></svg>
+        <div class="iso-tip" id="iso-tip" hidden></div>
+      </div>
+      <div class="iso-legend" aria-label="Legend">
+        <span class="lg-fresh"><i></i>Area on the rotation, height = pages last quarter</span>
+        <span class="lg-exist"><i></i>Area with no owner</span>
+        <span class="lg-tether"><i></i>Backup</span>
+        <span class="lg-stale"><i></i>! Owner with no backup</span>
+        <span class="lg-outside"><i></i>Not on the rotation</span>
+        <span class="lg-signal"><i></i>The finding</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="../assets/iso-map.js"></script>
+<script>
+(function () {
+  const tip = (t, tag, ...b) => ({ t, tag, b });
+  // pages last quarter, from the (fictional) pager export
+  const H = (pages) => +(1 + pages * 0.05).toFixed(2);
+  const scene = {
+    layout: { plateGap: 6, rowGap: 4 },
+    plates: [
+      { id: 'own', pal: 'ours', name: 'ON THE ROTATION', tip: tip('On the rotation', 'Owned', 'Five areas with a named owner. Pages go to that person first, then to a backup if one is set.') },
+      { id: 'none', pal: 'vendor', name: 'NO OWNER', tip: tip('No owner', 'Gap', 'Two areas the rotation does not cover. Alerts post to the team channel and page nobody by name.') },
+    ],
+    objs: [
+      // row 0: the areas, row 1: their owners, same col
+      { id: 'pay', zone: 'own', row: 0, col: 0, w: 3.4, d: 3.4, h: H(64), pal: 'fresh', label: 'Payments', sub: '64 pages', tip: tip('Payments', 'Owned', '64 pages last quarter. Owner Maya, backup Tomas.') },
+      { id: 'search', zone: 'own', row: 0, col: 1, w: 3.4, d: 3.4, h: H(41), pal: 'fresh', label: 'Search', sub: '41 pages', tip: tip('Search', 'Owned', '41 pages last quarter. Owner Tomas, backup Priya.') },
+      { id: 'auth', zone: 'own', row: 0, col: 2, w: 3.4, d: 3.4, h: H(37), pal: 'fresh', label: 'Auth', sub: '37 pages', tip: tip('Auth', 'Owned', '37 pages last quarter. Owner Priya, backup Tomas.') },
+      { id: 'notif', zone: 'own', row: 0, col: 3, w: 3.4, d: 3.4, h: H(22), pal: 'fresh', label: 'Notifications', sub: '22 pages', tip: tip('Notifications', 'Owned', '22 pages last quarter. Owner Jonas, no backup.') },
+      { id: 'bill', zone: 'own', row: 0, col: 4, w: 3.4, d: 3.4, h: H(12), pal: 'fresh', label: 'Billing exports', sub: '12 pages', tip: tip('Billing exports', 'Owned', '12 pages last quarter. Owner Lena, no backup.') },
+
+      { id: 'maya', kind: 'people', zone: 'own', row: 1, col: 0, n: 1, size: 1.4, pal: 'fresh', label: 'Maya', below: true, tip: tip('Maya', 'Owner · Payments', 'On the rotation since March. Backup is Tomas.') },
+      { id: 'tomas', kind: 'people', zone: 'own', row: 1, col: 1, n: 1, size: 1.4, pal: 'fresh', label: 'Tomas', below: true, tip: tip('Tomas', 'Owner · Search', 'Backs up Payments and is backed up by Priya.') },
+      { id: 'priya', kind: 'people', zone: 'own', row: 1, col: 2, n: 1, size: 1.4, pal: 'fresh', label: 'Priya', below: true, tip: tip('Priya', 'Owner · Auth', 'Backs up Search. Tomas backs up Auth.') },
+      { id: 'jonas', kind: 'people', zone: 'own', row: 1, col: 3, n: 1, size: 1.4, pal: 'fresh', label: 'Jonas', below: true, mark: 'warn', tip: tip('Jonas', 'No backup', 'Owns Notifications alone. When he is out, a page waits for him to be back.') },
+      { id: 'lena', kind: 'people', zone: 'own', row: 1, col: 4, n: 1, size: 1.4, pal: 'fresh', label: 'Lena', below: true, mark: 'warn', tip: tip('Lena', 'No backup', 'Owns Billing exports alone. Also the nearest person awake when Data sync fires.') },
+
+      { id: 'sync', zone: 'none', row: 0, col: 0, w: 3.4, d: 3.4, h: H(88), pal: 'exist', strong: true, mark: 'bad', label: 'Data sync', sub: '88 pages', signal: { code: '88', text: 'pages, most of any area', tone: 'red', h: 3 }, tip: tip('Data sync', 'No owner', '88 pages last quarter, the most of any area. Moved between teams in a reorg and never re-assigned.') },
+      { id: 'img', zone: 'none', row: 0, col: 1, w: 3.4, d: 3.4, h: H(9), pal: 'exist', mark: 'bad', label: 'Image resizer', sub: '9 pages', tip: tip('Image resizer', 'No owner', '9 pages last quarter. Low volume, but the same gap.') },
+    ],
+    arrows: [
+      { from: 'maya', to: 'tomas', tether: true },
+      { from: 'tomas', to: 'priya', tether: true },
+    ],
+    steps: [
+      { hot: ['sync'], t: '1. 03:10, a Tuesday: Data sync alerts on 40 minutes of lag. It paged 88 times last quarter.' },
+      { hot: ['sync', 'none'], t: '2. No one is on the rotation for it, so the pager has no name to call. The alert posts to a channel.' },
+      { hot: ['sync', 'lena'], t: '3. Lena is the first one awake. She owns Billing exports, not this, and picks it up anyway.' },
+      { hot: ['lena', 'bill'], t: '4. While she works it, Billing exports has no one on it: Lena has no backup.' },
+      { hot: ['priya', 'tomas', 'search'], go: ['tomas>priya'], t: '5. The same alert on Auth would have paged Priya, and Tomas if she missed it.' },
+      { hot: ['jonas', 'lena', 'sync', 'img'], t: '6. Three gaps to close: an owner for Data sync, one for Image resizer, and a backup each for Jonas and Lena.' },
+    ],
+  };
+  const $ = (id) => document.getElementById(id);
+  IsoMap.render($('iso'), scene, {
+    look: 'shaded',
+    tipEl: $('iso-tip'),
+    walk: { play: $('walk-play'), prev: $('walk-prev'), next: $('walk-next'), reset: $('walk-reset'), n: $('walk-n'), t: $('walk-t'), dots: $('walk-dots'), idleText: $('walk-t').textContent, interval: 3600 },
+  });
+})();
+</script>
+</body>
+</html>

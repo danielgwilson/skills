@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who Decides Map</title>
+<!-- Worked example, Pattern 5 (who asks, who decides, who builds): a weekly review is the decision gate, and most shipped work skips it.
+     The scene is entirely fictional (Acme, a made-up 40-person company, one made-up quarter). Copy this file and the assets/ folder beside it.
+     Only the over-the-gate skip has a hand path (p, over: true); everything else is laid out and routed by the engine from zone/row/col and n. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Schibsted+Grotesk:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/iso.css">
+<style>
+  :root { --ink: #18212A; --ink-2: #45525F; --ink-3: #637180; --paper: #FFFFFF; --accent: #D11F45;
+          --font-sans: 'Schibsted Grotesk', system-ui, sans-serif; --font-mono: 'JetBrains Mono', ui-monospace, monospace; }
+  :root[data-theme="dark"] { --ink: #E8EDF2; --ink-2: #B6C0CA; --ink-3: #8C99A6; --paper: #0F1419; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-sans); }
+  main { max-width: 1280px; margin: 0 auto; padding: 40px 16px 80px; }
+  .label { font-family: var(--font-mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+  h2 { font-size: clamp(1.5rem, 3.4vw, 2.4rem); line-height: 1.12; margin: 8px 0 12px; max-width: 26ch; text-wrap: balance; }
+  .lede { max-width: 62ch; color: var(--ink-2); font-size: 17px; line-height: 1.5; margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <section id="map">
+    <span class="label">Example · Acme product requests, last quarter</span>
+    <h2>Most shipped work never went through the weekly review</h2>
+    <p class="lede">Sales, support, ops and the founders bring requests to a weekly prioritization review, and three engineers build. Last quarter 27 of the 45 things that shipped came from a direct message to an engineer instead.</p>
+
+    <div class="iso-stage">
+      <div class="walk" role="group" aria-label="Walk one request">
+        <button id="walk-play" class="walk-btn walk-main" aria-pressed="false">▶ Walk one request</button>
+        <button id="walk-prev" class="walk-btn" aria-label="Previous step">‹</button>
+        <button id="walk-next" class="walk-btn" aria-label="Next step">›</button>
+        <button id="walk-reset" class="walk-btn" aria-label="Reset">Reset</button>
+        <span id="walk-n" class="walk-n"></span>
+        <div id="walk-dots" class="walk-dots" aria-label="Steps"></div>
+        <p id="walk-t" class="walk-t" aria-live="polite">Press play to follow a made-up request for a CSV export, or hover any piece.</p>
+      </div>
+      <div class="iso-wrap" data-iso-wrap tabindex="0" aria-label="Isometric map of how product requests reach engineers. On a phone it fits the width and zooms to each step.">
+        <svg id="iso" role="img" aria-label="Four groups send requests to one weekly review, which hands 18 a quarter to three engineers. A red arrow passes over the review: 27 direct messages go straight to engineers. Of 45 shipped items, 27 skipped the review."></svg>
+        <div class="iso-tip" id="iso-tip" hidden></div>
+      </div>
+      <div class="iso-legend" aria-label="Legend">
+        <span class="lg-gate"><i></i>The weekly review (the one decision point)</span>
+        <span class="lg-band"><i></i>Band width = requests a quarter</span>
+        <span class="lg-unit" style="--lg:#DCD3FF;--lg-s:#4B32C3"><i style></i>1 block = 1 shipped item, via review</span>
+        <span class="lg-unit" style="--lg:#FF9BAE;--lg-s:#B5153A"><i style></i>1 block = 1 shipped item, by direct message</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="../assets/iso-map.js"></script>
+<script>
+(function () {
+  const tip = (t, tag, ...b) => ({ t, tag, b });
+  const scene = {
+    layout: { rowGap: 2.2 },
+    plates: [
+      { id: 'p-ask', pal: 'gh', name: 'WHO ASKS', tip: tip('Who asks', 'Example numbers', 'Four groups across a 40-person company. Counts are requests each group brought to the weekly review last quarter.') },
+      { id: 'p-decide', pal: 'ours', name: 'WHO DECIDES', tip: tip('Who decides', 'Example', 'One weekly meeting: the head of product, an engineering lead and one founder.') },
+      { id: 'p-build', pal: 'ours', w: 9.8, d: 17, name: 'WHO BUILDS', tip: tip('Who builds', 'Example', 'Three engineers ship everything the company asks for.') },
+      { id: 'p-out', pal: 'gh', w: 17.6, d: 17, name: 'SHIPPED LAST QUARTER', tip: tip('Shipped last quarter', 'Example numbers', '45 items shipped: 18 chosen at the review, 27 started by a direct message.') },
+    ],
+    objs: [
+      { id: 'sales', zone: 'p-ask', row: 0, pal: 'exist', w: 3.6, d: 2.6, h: 1.6, label: 'Sales', sub: '30 asks', tip: tip('Sales', 'Example number', '30 requests brought to the review last quarter. Mostly customer-specific asks before a renewal.') },
+      { id: 'support', zone: 'p-ask', row: 1, pal: 'exist', w: 3.6, d: 2.6, h: 1.6, label: 'Support', sub: '40 asks', tip: tip('Support', 'Example number', '40 requests brought to the review. The largest group by volume.') },
+      { id: 'ops', zone: 'p-ask', row: 2, pal: 'exist', w: 3.6, d: 2.6, h: 1.6, label: 'Ops', sub: '20 asks', tip: tip('Ops', 'Example number', '20 requests brought to the review: internal tools and reports.') },
+      { id: 'founders', zone: 'p-ask', row: 3, pal: 'exist', w: 3.6, d: 2.6, h: 1.6, label: 'Founders', sub: '10 asks', tip: tip('Founders', 'Example number', '10 requests brought to the review. They also send most direct messages.') },
+      { id: 'dms', kind: 'docs', zone: 'p-ask', row: 4, w: 4, d: 3, n: 5, pal: 'gate', label: 'Direct messages', sub: '27 shipped',
+        tip: tip('Direct messages', 'The skip', '27 of the 45 shipped items started as a message to an engineer. All four groups do it; no one else sees the request or the trade-off against other work.') },
+      { id: 'gate', kind: 'gate', zone: 'p-decide', y: 1.6, w: 1.5, d: 22.2, h: 4.4, pal: 'gate', loss: 82, label: 'Weekly review', sub: '100 asks, 18 picked',
+        tip: tip('Weekly review', 'The one decision point', '100 requests reached it last quarter. It picked 18 and left 82 waiting or declined, with a reason written down.') },
+      { id: 'eng', kind: 'people', zone: 'p-build', x: 27.6, y: 11, n: 3, size: 1.3, label: 'Engineers', sub: '3 people',
+        tip: tip('Engineers', 'Example', 'Three engineers. They take work from the review list and from messages.') },
+      { id: 'shipped', kind: 'units', zone: 'p-out', x: 40, y: 9, counts: [{ n: 18, pal: 'fresh' }, { n: 27, pal: 'gate' }], cols: 9, label: '45 shipped', sub: '27 skipped the review (60%)',
+        tip: tip('Shipped last quarter', 'Example number', '45 items. 18 came through the review and 27, which is 60%, did not.') },
+    ],
+    arrows: [
+      { from: 'sales', to: 'gate', n: 30, tone: 'fresh', crossOk: true },
+      { from: 'support', to: 'gate', n: 40, tone: 'fresh', crossOk: true },
+      { from: 'ops', to: 'gate', n: 20, tone: 'fresh', crossOk: true },
+      { from: 'founders', to: 'gate', n: 10, tone: 'fresh', crossOk: true },
+      { from: 'gate', to: 'eng', n: 18, tone: 'fresh' },
+      { from: 'dms', to: 'eng', n: 27, red: true, over: true, arc: true, p: [[5.8, 22.3, 0.8], [13.6, 22.3, 7.4], [27.4, 12.2, 1]], lat: 0.6, dx: 10, dy: 34, label: '27 skipped the review' },
+      { from: 'eng', to: 'shipped', n: 45 },
+    ],
+    steps: [
+      { hot: ['support'], t: '1. A support lead needs a CSV export of a customer\'s bookings. This is a made-up request.' },
+      { hot: ['support', 'gate'], go: ['support>gate'], t: '2. She adds it to the weekly review list. Support brought 40 asks like it last quarter.' },
+      { hot: ['gate'], t: '3. The review sees 100 asks and picks 18. The export is not one of them yet.' },
+      { hot: ['founders', 'dms', 'eng'], go: ['dms>eng'], t: '4. So she messages an engineer, as people did 27 times, and the work starts that day.' },
+      { hot: ['gate', 'eng'], go: ['gate>eng'], t: '5. Meanwhile the 18 picked items go to the same three engineers.' },
+      { hot: ['eng', 'shipped'], go: ['eng>shipped'], t: '6. The engineers ship 45 things: 18 from the review and 27 from messages, so 60% skipped it.' },
+    ],
+  };
+  const $ = (id) => document.getElementById(id);
+  IsoMap.render($('iso'), scene, {
+    look: 'shaded',
+    tipEl: $('iso-tip'),
+    walk: { play: $('walk-play'), prev: $('walk-prev'), next: $('walk-next'), reset: $('walk-reset'), n: $('walk-n'), t: $('walk-t'), dots: $('walk-dots'), idleText: $('walk-t').textContent, interval: 3400 },
+  });
+})();
+</script>
+</body>
+</html>

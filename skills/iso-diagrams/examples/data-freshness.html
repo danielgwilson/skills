@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Freshness Map</title>
+<!-- Worked example, Pattern 3: pipeline with freshness (see references/patterns.md).
+     The scene is entirely FICTIONAL: Acme Finance Data, its three sources, every row count, date and customer name
+     are invented. Replace them with facts you can source. Copy this file next to the assets/ folder and change
+     ../assets/ to assets/ if you move it.
+     No object coordinates are set: the engine lays out objects by zone/row/col, routes arrows and places labels.
+     Only the timeline plate (lane 1) uses x positions, because ticks and spans are dates along its axis.
+     The stale CRM path and the 9-day span are the finding. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Schibsted+Grotesk:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/iso.css">
+<style>
+  :root { --ink: #18212A; --ink-2: #45525F; --ink-3: #637180; --paper: #FFFFFF; --accent: #D11F45;
+          --font-sans: 'Schibsted Grotesk', system-ui, sans-serif; --font-mono: 'JetBrains Mono', ui-monospace, monospace; }
+  :root[data-theme="dark"] { --ink: #E8EDF2; --ink-2: #B6C0CA; --ink-3: #8C99A6; --paper: #0F1419; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-sans); }
+  main { max-width: 1280px; margin: 0 auto; padding: 40px 16px 80px; }
+  .label { font-family: var(--font-mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+  h2 { font-size: clamp(1.5rem, 3.4vw, 2.4rem); line-height: 1.12; margin: 8px 0 12px; max-width: 26ch; text-wrap: balance; }
+  .lede { max-width: 62ch; color: var(--ink-2); font-size: 17px; line-height: 1.5; margin: 0; }
+  .note { max-width: 62ch; color: var(--ink-3); font-size: 14px; line-height: 1.5; margin: 14px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <section id="map">
+    <span class="label">Acme Finance Data · example scene</span>
+    <h2>Revenue dashboards have been nine days stale</h2>
+    <p class="lede">Three sources load into one warehouse that feeds every dashboard and the weekly finance report. The CRM sync stopped on Nov 5 and nothing alerted, so the dashboards still show a full picture with a hole in it.</p>
+
+    <div class="iso-stage">
+      <div class="walk" role="group" aria-label="Walk one deal">
+        <button id="walk-play" class="walk-btn walk-main" aria-pressed="false">▶ Walk one deal</button>
+        <button id="walk-prev" class="walk-btn" aria-label="Previous step">‹</button>
+        <button id="walk-next" class="walk-btn" aria-label="Next step">›</button>
+        <button id="walk-reset" class="walk-btn" aria-label="Reset">Reset</button>
+        <span id="walk-n" class="walk-n"></span>
+        <div id="walk-dots" class="walk-dots" aria-label="Steps"></div>
+        <p id="walk-t" class="walk-t" aria-live="polite">Press play to follow one made-up $48,000 renewal from the CRM toward the dashboards, or hover any piece.</p>
+      </div>
+      <div class="iso-wrap" data-iso-wrap tabindex="0" aria-label="Isometric map of the Acme data pipeline. On a phone it fits the width and zooms to each step.">
+        <svg id="iso" role="img" aria-label="The app database and payments load about 1.5 million rows a day into the warehouse. The CRM has loaded nothing for 9 days. The warehouse has raw, modeled and reporting layers and feeds a revenue dashboard and a weekly finance report. A timeline underneath marks the 9-day gap."></svg>
+        <div class="iso-tip" id="iso-tip" hidden></div>
+      </div>
+      <div class="iso-legend" aria-label="Legend">
+        <span class="lg-off"><i></i>Loading today</span>
+        <span class="lg-stale"><i></i>Stale: no new rows</span>
+        <span class="lg-fresh"><i></i>Our warehouse</span>
+        <span class="lg-band"><i></i>Band width = rows per day</span>
+        <span class="lg-signal"><i></i>The number that matters</span>
+        <span class="lg-span"><i></i>Days with no CRM rows</span>
+      </div>
+    </div>
+    <p class="note">Example numbers as of Nov 14. Row counts are daily averages. Layer labels count tables.</p>
+  </section>
+</main>
+
+<script src="../assets/iso-map.js"></script>
+<script>
+(function () {
+  const tip = (t, tag, ...b) => ({ t, tag, b });
+  const scene = {
+    plates: [
+      { id: 'src', pal: 'vendor', name: 'SOURCES', tip: tip('Sources', 'Outside the warehouse', 'Three systems that hold the raw facts: product usage, money in, and customer accounts.') },
+      { id: 'wh', pal: 'ours', name: 'WAREHOUSE', tip: tip('Warehouse', 'Ours', 'One store with three layers. Every dashboard and report reads from the top layer.') },
+      { id: 'out', pal: 'gh', name: 'WHO READS IT', tip: tip('Who reads it', 'Today', 'Finance, sales and the exec team. Nobody reads the raw layer.') },
+      { id: 'tl', lane: 1, w: 27, d: 5.5, pal: 'prod', name: 'LAST 14 DAYS', nameAt: 'back',
+        ticks: [{ at: 2, label: 'NOV 1' }, { at: 8.4, label: 'NOV 5' }],
+        now: 22.8,
+        spans: [{ from: 8.4, to: 22.8, label: '9 days, no CRM rows', tone: 'red', y: 1.8 }],
+        tip: tip('Timeline', 'Measured', 'The CRM sync wrote its last rows on Nov 5. Today is Nov 14: nine days with nothing new from it.') },
+    ],
+    objs: [
+      { id: 'app', kind: 'cyl', zone: 'src', row: 0, w: 4.5, d: 4.5, h: 3.4, pal: 'off', label: 'App database', sub: '1.2M rows a day', tip: tip('App database', 'Loading today', 'Product events and accounts. Loads every night; last load Nov 14, 02:10.') },
+      { id: 'pay', kind: 'cyl', zone: 'src', row: 1, w: 4.5, d: 4.5, h: 3.4, pal: 'off', label: 'Payments', sub: '310k rows a day', tip: tip('Payments', 'Loading today', 'Charges, refunds and invoices from the payment processor. Last load Nov 14, 02:25.') },
+      { id: 'crm', zone: 'src', row: 2, w: 4.5, d: 4.5, h: 2.6, pal: 'stale', mark: 'wait', label: 'CRM', sub: 'last sync Nov 5', signal: { code: '9 DAYS', text: 'no new rows', tone: 'red', h: 4 }, tip: tip('CRM', 'Break', 'Deals, owners and renewal dates. The nightly sync job failed on Nov 5 when the CRM rotated an API token, and it has not run since.', 'The job exits quietly, so no error reaches anyone.') },
+      { id: 'store', kind: 'discs', zone: 'wh', row: 1, w: 6, d: 6, pal: 'fresh', strong: true, label: 'Warehouse',
+        layers: [{ pal: 'fresh', label: 'raw 214' }, { pal: 'fresh', label: 'modeled 68' }, { pal: 'fresh', label: 'reporting 22' }],
+        tip: tip('Warehouse', 'Ours', 'Raw: 214 tables copied as they arrive. Modeled: 68 tables joined and cleaned, including revenue by account. Reporting: 22 tables the dashboards read.', 'The modeled revenue tables join payments to CRM accounts, so a stale CRM makes every revenue number miss new deals.') },
+      { id: 'dash', kind: 'screen', zone: 'out', row: 0, w: 4.5, h: 3.2, pal: 'stale', mark: 'wait', label: 'Revenue dashboard', sub: 'looks fine', tip: tip('Revenue dashboard', 'Stale', 'Opened about 60 times a week. Shows no error; the newest CRM-based figure is dated Nov 5.') },
+      { id: 'rep', kind: 'docs', zone: 'out', row: 2, w: 4, d: 3, n: 3, pal: 'stale', label: 'Weekly finance report', sub: 'sent Mondays', tip: tip('Weekly finance report', 'Stale', 'Built from the reporting layer every Monday. The Nov 10 report went to finance with 5 days of CRM data missing.') },
+    ],
+    arrows: [
+      { from: 'app', to: 'store', n: 1200, label: '1.2M rows/day', tone: 'off' },
+      { from: 'pay', to: 'store', n: 310, label: '310k rows/day', tone: 'off' },
+      { from: 'crm', to: 'store', dash: true, tone: 'stale', label: '0 rows since Nov 5' },
+      { from: 'store', to: 'dash', label: 'reads' },
+      { from: 'store', to: 'rep', label: 'reads' },
+    ],
+    steps: [
+      { hot: ['crm'], go: [], t: '1. On Nov 7 the sales team closes a $48,000 renewal for Birch Labs and logs it in the CRM.' },
+      { hot: ['crm', 'store'], go: ['crm>store'], t: '2. The nightly sync should copy that deal to the warehouse. It last ran on Nov 5, so the deal never leaves the CRM.' },
+      { hot: ['app', 'pay', 'store'], go: ['app>store', 'pay>store'], t: '3. Nothing looks broken: the app database and payments still load about 1.5 million rows a day.' },
+      { hot: ['store'], go: [], t: '4. The modeled revenue tables join payments to CRM accounts, so Birch Labs is missing from the reporting layer.' },
+      { hot: ['store', 'dash'], go: ['store>dash'], t: '5. The revenue dashboard reads that layer, shows no error and looks complete.' },
+      { hot: ['store', 'rep'], go: ['store>rep'], t: '6. The weekly finance report ran Monday Nov 10 on the same gap and went out with CRM revenue five days short.' },
+      { hot: ['tl', 'crm'], go: [], t: '7. Nine days on, no alert has fired: the freshness check watches the warehouse, not the CRM sync.' },
+    ],
+  };
+  const $ = (id) => document.getElementById(id);
+  IsoMap.render($('iso'), scene, {
+    look: 'shaded',
+    tipEl: $('iso-tip'),
+    walk: { play: $('walk-play'), prev: $('walk-prev'), next: $('walk-next'), reset: $('walk-reset'), n: $('walk-n'), t: $('walk-t'), dots: $('walk-dots'), idleText: $('walk-t').textContent, interval: 3600 },
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+(window.BENCH = window.BENCH || []).push({
+  id: 'funnel',
+  title: 'Sign-up funnel',
+  stresses: 'arrow bands sized by count (n), loss piles, flow-balance check, a floating faded fix',
+  scene: () => {
+    const tip = (t, tag, ...b) => ({ t, tag, b });
+    const scene = {
+      plates: [
+        { id: 'p-flow', pal: 'ours', name: 'ACME SIGN-UP, NOVEMBER', tip: tip('Sign-up funnel', 'Example numbers', 'Four steps from the first visit to a booked first visit. All numbers are made up for this example.') },
+        { id: 'p-book', pal: 'gh', name: 'BOOKED', tip: tip('Booked', 'Example numbers', 'People with a first visit on the calendar.') },
+        { id: 'p-fix', pal: 'secret', float: true, above: 'ins', name: 'PROPOSED', tip: tip('Proposed', 'Not built', 'One change, aimed at the biggest drop.') },
+      ],
+      objs: [
+        { id: 'visit', zone: 'p-flow', pal: 'exist', label: 'Site visits', sub: '12,400',
+          tip: tip('Site visits', 'Example number', '12,400 unique visitors in the month. 7,100 left without starting sign-up.') },
+        { id: 'start', zone: 'p-flow', pal: 'fresh', label: 'Started sign-up', sub: '5,300',
+          tip: tip('Started sign-up', 'Example number', '5,300 created an account. 3,200 stopped before finishing the health questionnaire.') },
+        { id: 'quest', zone: 'p-flow', pal: 'fresh', label: 'Questionnaire done', sub: '2,100',
+          tip: tip('Finished questionnaire', 'Example number', '2,100 completed all 24 health questions. 1,240 of them stopped at the insurance check.') },
+        { id: 'ins', kind: 'gate', zone: 'p-flow', w: 1.5, d: 5, h: 4.4, pal: 'gate', label: 'Insurance check', sub: '2,100 arrive',
+          signal: { code: '59%', text: 'lost here', h: 3.4 },
+          tip: tip('Insurance check', 'The finding', '1,240 of 2,100 questionnaire finishers (59%) did not pass. The check runs only after the questionnaire, so people learn about coverage last.', '860 pass and go on to book.') },
+        { id: 'pass', zone: 'p-flow', pal: 'off', label: 'Passed the check', sub: '860',
+          tip: tip('Passed the check', 'Example number', '860 people with active coverage. 340 of them did not book a visit.') },
+        { id: 'booked', kind: 'units', zone: 'p-book', counts: [{ n: 52, pal: 'off' }], cols: 9, label: '520 booked', sub: '1 block = 10 people',
+          tip: tip('Booked a first visit', 'Example number', '520 people, 4.2% of site visits. Each block is 10 people.') },
+        { id: 'l1', zone: 'p-flow', row: 1, col: 0, w: 4, d: 3, h: 0.9, pal: 'loss', label: '',
+          tip: tip('Left the site', 'Example number', '7,100 visitors never started sign-up: 57% of visits.') },
+        { id: 'l2', zone: 'p-flow', row: 1, col: 1, w: 4, d: 3, h: 0.9, pal: 'loss', label: '',
+          tip: tip('Quit the questionnaire', 'Example number', '3,200 started sign-up and stopped before the last question: 60% of starters.') },
+        { id: 'l4', zone: 'p-flow', row: 1, col: 3, w: 4, d: 3, h: 0.9, pal: 'loss', label: '',
+          tip: tip('Stopped by the insurance check', 'The finding', '1,240 of 2,100 questionnaire finishers: 59%. Most had no coverage on file or a plan Acme does not take.') },
+        { id: 'l5', zone: 'p-flow', row: 1, col: 4, w: 4, d: 3, h: 0.9, pal: 'loss', label: '',
+          tip: tip('Passed, did not book', 'Example number', '340 of 860 who passed did not pick a time: 40%.') },
+        { id: 'fix', zone: 'p-fix', w: 5, d: 4, h: 2, pal: 'fresh', faded: true, label: 'Check coverage first', sub: 'before the questionnaire',
+          tip: tip('Check coverage first', 'Proposed', 'Ask for the insurance card at the start and run the check while people fill in the questionnaire, so a no-coverage answer comes before 24 questions, not after.') },
+      ],
+      arrows: [
+        { from: 'visit', to: 'start', n: 5300, tone: 'fresh' },
+        { from: 'start', to: 'quest', n: 2100, tone: 'fresh' },
+        { from: 'quest', to: 'ins', n: 2100, tone: 'fresh' },
+        { from: 'ins', to: 'pass', n: 860, tone: 'off' },
+        { from: 'pass', to: 'booked', n: 520, tone: 'off' },
+        { from: 'visit', to: 'l1', n: 7100, red: true },
+        { from: 'start', to: 'l2', n: 3200, red: true },
+        { from: 'ins', to: 'l4', n: 1240, red: true },
+        { from: 'pass', to: 'l5', n: 340, red: true },
+        { from: 'fix', to: 'ins', dash: true, label: 'proposed' },
+      ],
+      steps: [
+        { hot: ['visit'], t: '1. Maya, a made-up visitor, lands on the site. She is one of 12,400 this month.' },
+        { hot: ['visit', 'start', 'l1'], go: ['visit>start', 'visit>l1'], t: '2. She taps "Get started". 5,300 do; the other 7,100 leave the site.' },
+        { hot: ['start', 'quest', 'l2'], go: ['start>quest', 'start>l2'], t: '3. She finishes the health questionnaire. 2,100 of 5,300 do, so 3,200 stopped halfway.' },
+        { hot: ['quest', 'ins', 'l1'], go: ['quest>ins', 'ins>l4'], t: '4. Maya reaches the insurance check, as 2,100 others did. 1,240 of them, 59%, are stopped here.' },
+        { hot: ['ins', 'fix'], go: ['fix>ins'], t: '5. Proposed: check coverage first, so the answer comes before 24 questions, not after.' },
+        { hot: ['ins', 'pass', 'booked', 'l5'], go: ['ins>pass', 'pass>booked', 'pass>l5'], t: '6. Maya passes, as 860 did. 520 of them booked a first visit: 10 people per block.' },
+      ],
+    };
+    return scene;
+  },
+  opts: { scale: 15 },
+});

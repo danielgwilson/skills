@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iso Primitive Catalog</title>
+<!-- Every kind, modifier, arrow style and plate feature in assets/iso-map.js, drawn in each look, plus the
+     v4 layout, routing, counted flows, trust boundary, stack, scenery and timeline span.
+     Open it to choose shapes; run scripts/iso-check.mjs on it after changing the engine. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Schibsted+Grotesk:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/iso.css">
+<style>
+  :root { --ink: #18212A; --ink-2: #45525F; --ink-3: #637180; --paper: #FFFFFF; --font-sans: 'Schibsted Grotesk', system-ui, sans-serif; --font-mono: 'JetBrains Mono', ui-monospace, monospace; }
+  body { margin: 0; background: #FFFFFF; color: var(--ink); font-family: var(--font-sans); }
+  main { max-width: 1320px; margin: 0 auto; padding: 32px 16px 80px; }
+  section { margin-top: 48px; }
+  .label { font-family: var(--font-mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+  h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); margin: 6px 0 8px; }
+  h2 { font-size: 1.4rem; margin: 6px 0 4px; }
+  p { max-width: 70ch; color: var(--ink-2); line-height: 1.5; margin: 6px 0; }
+  .iso-wrap svg { --iso-min: 0px; }
+  section.dark { background: #07090C; color: #E9EDF1; padding: 24px 16px; margin-left: -16px; margin-right: -16px; }
+  section.dark p { color: #9AA5B1; } section.dark .label { color: #8C99A6; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .pair { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <span class="label">iso-diagrams · engine v3</span>
+  <h1>Primitive catalog</h1>
+  <p>One scene, drawn three ways. Pick a shape for what a thing is, a modifier for what state it is in, and an arrow for what moves between things. The look changes nothing about the meaning.</p>
+
+  <section id="ink"><span class="label">Look: outline (the flat look; also accepts the old name, ink)</span><h2>Thin colored outlines, pastel faces, white ground</h2>
+    <div class="iso-wrap" data-iso-wrap><svg id="s-ink" role="img" aria-label="Catalog of every kind in the outline look"></svg></div></section>
+  <section id="shaded"><span class="label">Look: shaded (new pages)</span><h2>Lit faces, rounded forms, soft shadows, names in chips on stems</h2>
+    <div class="iso-wrap" data-iso-wrap><svg id="s-shaded" role="img" aria-label="Catalog of every kind in the shaded look"></svg></div></section>
+  <section id="quiet"><span class="label">Look: quiet (maps with many parts)</span><h2>Paper-white bodies, the hue in a hairline edge, colour kept for the one control</h2>
+    <div class="iso-wrap" data-iso-wrap><svg id="s-quiet" role="img" aria-label="Catalog of every kind in the quiet look"></svg></div></section>
+  <section id="lit"><span class="label">Look: lit (stories, boards)</span><h2>No outlines, soft shading, contact shadows, mono labels</h2>
+    <div class="iso-wrap" data-iso-wrap><svg id="s-lit" role="img" aria-label="Catalog of every kind in the lit look"></svg></div></section>
+  <section id="dark" class="dark"><span class="label">Look: lit-dark (operator walls, dark stories)</span><h2>Light solids on a slate room</h2>
+    <div class="iso-wrap" data-iso-wrap><svg id="s-dark" role="img" aria-label="Catalog of every kind in the dark lit look"></svg></div></section>
+  <section id="v4"><span class="label">v4: layout, routing, counts, boundaries</span><h2>No coordinates: the engine places, routes and labels</h2>
+    <div class="iso-wrap" data-iso-wrap><svg id="s-v4" role="img" aria-label="A scene with no coordinates showing a trust boundary, counted flows, a stack, scenery and a timeline span"></svg></div></section>
+  <section id="more"><span class="label">More shapes</span><h2>Records, messages, streams, shares, steps and decisions, the outside world, machines</h2>
+    <div class="iso-wrap" data-iso-wrap><svg id="s-more" role="img" aria-label="Catalog of the newer shapes: docs, doc, sheet, msg, stream, dial, step, decision, globe, terminal, rack"></svg></div></section>
+  <section id="gates"><span class="label">Lines and the gate (v4)</span><h2>Through it, beside it, or over it: each one unmistakable</h2>
+    <div class="iso-wrap" data-iso-wrap><svg id="s-gates" role="img" aria-label="Three lines and one gate: one passes through the arch, one detours beside it, one bridges over it"></svg></div></section>
+  <section id="states"><span class="label">States: one scene, two renders</span><h2>Before and after, side by side, same positions</h2>
+    <p>Objects carry <code>in: ['before']</code> or <code>states: { after: {...} }</code>. Render the scene twice with <code>opts.state</code>; anything that looks different changed.</p>
+    <div class="pair"><div class="iso-wrap" data-iso-wrap><svg id="s-before" role="img" aria-label="Before state"></svg></div><div class="iso-wrap" data-iso-wrap><svg id="s-after" role="img" aria-label="After state"></svg></div></div></section>
+</main>
+<script src="../assets/iso-map.js"></script>
+<script>
+(function () {
+  const Z = 0.9;
+  const scene = {
+    plates: [
+      { id: 'pk', x: 0, y: 0, z: 0, w: 51, d: 31, pal: 'ours', name: 'KINDS AND MODIFIERS' },
+      { id: 'pt', x: 0, y: 34, z: 0, w: 51, d: 7, pal: 'gh', name: 'TIMELINE FLOOR', nameAt: 'back', ticks: [{ at: 6, label: 'OCT 29' }, { at: 16, label: 'NOV 6' }, { at: 26, label: 'NOV 13' }, { at: 36, label: 'NOV 20' }, { at: 46, label: 'NOV 30' }], now: 16 },
+      { id: 'pf', x: 10, y: -14, z: 7, w: 22, d: 7, pal: 'secret', name: 'FLOATING · PLANNED' },
+    ],
+    objs: [
+      { id: 'k-box', kind: 'box', x: 2, y: 2, w: 3.6, d: 3.6, h: 2.4, pal: 'fresh', label: 'box', sub: 'a service' },
+      { id: 'k-cyl', kind: 'cyl', x: 8, y: 2, w: 3.6, d: 3.6, h: 3, pal: 'vendor', label: 'cyl', sub: 'a store' },
+      { id: 'k-screen', kind: 'screen', x: 13.5, y: 2.5, w: 3.8, d: 1, h: 3, pal: 'exist', label: 'screen', sub: 'what people see' },
+      { id: 'k-docs', kind: 'docs', x: 19.5, y: 3, w: 3, d: 2.4, n: 4, pal: 'stale', label: 'docs', sub: 'records' },
+      { id: 'k-chip', kind: 'chip', x: 25, y: 2.4, w: 3.2, d: 3.2, pal: 'fresh', label: 'chip', sub: 'a model or agent' },
+      { id: 'k-gate', kind: 'gate', x: 32.6, y: 1.2, w: 1.4, d: 6, h: 4.2, pal: 'gate', label: 'gate', sub: 'the control' },
+      { id: 'k-queue', kind: 'queue', x: 37, y: 3, w: 4.6, d: 2.2, pal: 'fresh', label: 'queue', sub: 'waiting work' },
+      { id: 'k-tower', kind: 'tower', x: 42.5, y: 3, w: 1.2, d: 1.2, h: 4.4, pal: 'exist', label: 'tower', sub: 'an alarm' },
+      { id: 'k-switch', kind: 'switch', x: 46, y: 3.5, w: 2.4, d: 2.4, pal: 'key', label: 'switch', sub: 'a flag' },
+      { id: 'k-people', kind: 'people', x: 2, y: 11.5, n: 4, size: 1.3, label: 'people', sub: 'n: 4, size: 1.3' },
+      { id: 'k-pen', kind: 'pen', x: 8.5, y: 8.6, w: 10, d: 6.4, h: 1.5, cells: 6, label: 'pen', sub: 'a fleet' },
+      { id: 'k-grid', kind: 'grid', x: 21, y: 11.5, cell: 1.2, gap: 0.4, cols: 3, rows: 3, h: 1, pal: 'exist', label: 'grid', sub: 'many alike' },
+      { id: 'k-units', kind: 'units', x: 27, y: 11, cols: 8, counts: [{ n: 19, pal: 'off' }, { n: 7, pal: 'stale' }, { n: 4, pal: 'gate' }], label: 'units', sub: '1 block = 1 thing' },
+      { id: 'k-bars', kind: 'bars', x: 38, y: 12, values: [11, 9, 7, 8, 5, 4, 3, 3], h: 4, hot: [0], hotPal: 'gate', pal: 'exist', label: 'bars', sub: '1 bar = 1 week' },
+      { id: 'k-discs', kind: 'discs', x: 1.5, y: 23, w: 3.6, d: 3.6, layers: [{ pal: 'exist', label: 'raw 214' }, { pal: 'fresh', label: 'merged 31' }, { pal: 'off', label: 'views 12' }], label: 'discs', sub: 'layers of one store' },
+      { id: 'm-fill', kind: 'box', x: 12.5, y: 23.5, w: 3, d: 3, h: 3, fill: 0.6, pal: 'off', label: 'fill: 0.6', sub: 'progress' },
+      { id: 'm-cfill', kind: 'cyl', x: 17.5, y: 23.5, w: 3, d: 3, h: 3, fill: 0.3, pal: 'vendor', label: 'cyl fill', sub: 'export 30%' },
+      { id: 'm-hatch', kind: 'box', x: 22.5, y: 23.5, w: 3, d: 3, h: 2, hatch: true, pal: 'fresh', label: 'hatch', sub: 'shadow, flag off' },
+      { id: 'm-faded', kind: 'box', x: 27.5, y: 23.5, w: 3, d: 3, h: 2, faded: true, pal: 'fresh', label: 'faded', sub: 'planned' },
+      { id: 'm-ok', kind: 'box', x: 32.5, y: 25, w: 2.2, d: 2.2, h: 1.2, pal: 'off', label: 'ok', mark: 'ok' },
+      { id: 'm-bad', kind: 'box', x: 36, y: 25, w: 2.2, d: 2.2, h: 1.2, pal: 'gate', label: 'bad', mark: 'bad' },
+      { id: 'm-warn', kind: 'box', x: 39.5, y: 25, w: 2.2, d: 2.2, h: 1.2, pal: 'stale', label: 'warn', mark: 'warn' },
+      { id: 'm-wait', kind: 'box', x: 43, y: 25, w: 2.2, d: 2.2, h: 1.2, pal: 'exist', label: 'wait', mark: 'wait' },
+      { id: 'm-signal', kind: 'box', x: 47, y: 24.5, w: 2.6, d: 2.6, h: 1.6, pal: 'exist', label: 'signal', signal: { code: 'R1', text: '41% skip', tone: 'red', h: 3.4 } },
+      { id: 't-dead', kind: 'box', x: 45, y: 37.6, w: 2, d: 2, h: 1.2, pal: 'gate', label: 'contract ends', mark: 'bad', below: true },
+      { id: 't-cut', kind: 'box', x: 7.5, y: 37.6, w: 2, d: 2, h: 1.2, pal: 'off', label: 'cutover', mark: 'ok', below: true },
+      { id: 'f-plan', kind: 'chip', x: 25.5, y: -12, z: 7.6, w: 3, d: 3, pal: 'fresh', faded: true, label: 'planned agent' },
+    ],
+    arrows: [
+      { from: 'k-box', to: 'k-cyl', p: [[5.6, 3.8, Z], [8, 3.8, Z]], w: 12, label: 'w: 12', dy: -10 },
+      { from: 'k-units', to: 'k-bars', p: [[36.2, 12.5, Z], [38, 12.5, Z]], w: 6, tone: 'off', label: 'w: 6', dy: 16 },
+      { from: 'k-people', to: 'k-screen', p: [[4, 11, Z], [4, 5, Z], [13.5, 5, Z]], tether: true, label: 'tether', lat: 0.35, dy: -6 },
+      { from: 'k-chip', to: 'k-queue', hop: 'k-gate', label: 'skip over the gate', dx: 40, dy: -64, anchor: 'start' },
+      { from: 'f-plan', to: 'k-chip', dash: true, label: 'dashed: intended' },
+    ],
+    steps: [],
+  };
+  const clone = () => JSON.parse(JSON.stringify(scene));
+  IsoMap.render(document.getElementById('s-ink'), clone(), { static: true, scale: 13 });
+  // in the shaded looks a name is a chip lifted above its object; the pen is wide, so its chip is pinned beside it
+  const chipped = () => { const sc = clone(); sc.objs.find(o => o.id === 'k-pen').lab = [-150, 70]; return sc; };
+  IsoMap.render(document.getElementById('s-shaded'), chipped(), { static: true, scale: 13, look: 'shaded' });
+  IsoMap.render(document.getElementById('s-quiet'), chipped(), { static: true, scale: 13, look: 'quiet' });
+  IsoMap.render(document.getElementById('s-lit'), clone(), { static: true, scale: 13, look: 'lit' });
+  IsoMap.render(document.getElementById('s-dark'), clone(), { static: true, scale: 13, look: 'lit-dark' });
+
+  const mig = {
+    plates: [
+      { id: 'old', x: 0, y: 0, w: 12, d: 13, pal: 'gh', name: 'OLD EHR' },
+      { id: 'new', x: 16, y: 0, w: 14, d: 13, pal: 'ours', name: 'NEW PLATFORM' },
+    ],
+    objs: [
+      { id: 'charts', kind: 'cyl', x: 2, y: 2, w: 3.6, d: 3.6, h: 3, pal: 'exist', label: 'Old charts', states: { after: { faded: true, sub: 'read-only' } } },
+      { id: 'claims', kind: 'docs', x: 2, y: 8, w: 3, d: 2.4, n: 5, pal: 'stale', label: 'Old claims', in: ['before'] },
+      { id: 'sched', kind: 'box', x: 18, y: 2, w: 3.4, d: 3.4, h: 2.6, pal: 'off', fill: 0, label: 'Scheduling', states: { after: { fill: 1, mark: 'ok' } } },
+      { id: 'bill', kind: 'box', x: 23.5, y: 2, w: 3.4, d: 3.4, h: 2.6, pal: 'stale', fill: 0, label: 'Billing', states: { after: { fill: 0.6, hatch: true, sub: 'partly moved' } } },
+      { id: 'labs', kind: 'box', x: 18, y: 8, w: 3.4, d: 3.4, h: 2.6, pal: 'gate', fill: 0, label: 'Lab results', states: { after: { fill: 0.4, mark: 'bad', sub: '3 of 5 labs' } } },
+    ],
+    arrows: [
+      { from: 'charts', to: 'sched', p: [[5.6, 3.8, 0.9], [18, 3.8, 0.9]], dash: true, in: ['after'], label: 'export 60%', dy: -8 },
+    ],
+  };
+
+  // v4: nothing below has x, y or p. Plates line up, objects sit by row/col, arrows route on the floor.
+  const v4 = {
+    plates: [
+      { id: 'a', pal: 'gh', name: 'SOURCES' },
+      { id: 'b', pal: 'ours', name: 'TRUST EDGE', edge: 'trust' },
+      { id: 'c', pal: 'vendor', name: 'OUTSIDE' },
+      { id: 't', pal: 'gh', name: 'TIMELINE', lane: 1, w: 34, d: 4.6, ticks: [{ at: 3, label: 'WK 1' }, { at: 13, label: 'WK 2' }, { at: 23, label: 'WK 3' }], now: 18, spans: [{ from: 13, to: 23, label: 'span: 7 days', tone: 'stale' }] },
+    ],
+    objs: [
+      { id: 'in1', zone: 'a', w: 3, d: 3, h: 1.6, label: 'n: 900' },
+      { id: 'in2', zone: 'a', row: 1, w: 3, d: 3, h: 1, ctx: true, label: 'ctx', sub: 'scenery' },
+      { id: 'hub', zone: 'b', w: 4, d: 4, h: 2, pal: 'fresh', label: 'loss: 100', loss: 100, strong: true },
+      { id: 'gate', kind: 'gate', zone: 'b', w: 1.5, d: 4.6, h: 4, pal: 'gate', label: 'gate' },
+      { id: 'tier', zone: 'b', row: 1, col: 0, w: 3, d: 3, h: 2.4, stack: 3, pal: 'fresh', label: 'stack: 3' },
+      { id: 'out1', kind: 'cyl', zone: 'c', w: 3.6, d: 3.6, h: 3, pal: 'vendor', label: 'through the gate' },
+      { id: 'out2', zone: 'c', row: 1, w: 3, d: 3, h: 1.4, pal: 'vendor', label: 'open crossing' },
+    ],
+    arrows: [
+      { from: 'in1', to: 'hub', n: 900, crossOk: true }, { from: 'hub', to: 'gate', n: 600 }, { from: 'gate', to: 'out1', n: 600 },
+      { from: 'hub', to: 'out2', n: 200, red: true }, { from: 'in2', to: 'in1', tether: true, ctx: true },
+    ],
+  };
+  IsoMap.render(document.getElementById('s-v4'), v4, { static: true, scale: 13 });
+
+  // more shapes: each one geometric, each with one meaning
+  const more = {
+    plates: [{ id: 'm1', pal: 'gh', name: 'RECORDS AND MESSAGES' }, { id: 'm2', pal: 'ours', name: 'FLOW AND SHARES' }, { id: 'm3', pal: 'vendor', name: 'MACHINES AND THE WORLD' }],
+    objs: [
+      { id: 'n-docs', kind: 'docs', zone: 'm1', w: 3, d: 2.4, n: 5, label: 'docs', sub: 'a loose pile of records' },
+      { id: 'n-doc', kind: 'doc', zone: 'm1', w: 2.4, h: 3, label: 'doc', sub: 'one document' },
+      { id: 'n-sheet', kind: 'sheet', zone: 'm1', row: 1, col: 0, w: 4, d: 3, flag: [2], label: 'sheet', sub: 'a spreadsheet, row 3 flagged' },
+      { id: 'n-msg', kind: 'msg', zone: 'm1', row: 1, col: 1, w: 2.6, d: 1.8, n: 3, label: 'msg', sub: 'messages' },
+      { id: 'n-stream', kind: 'stream', zone: 'm2', w: 7, n: 4, pal: 'fresh', label: 'stream', sub: 'a topic, 4 in flight' },
+      { id: 'n-dial', kind: 'dial', zone: 'm2', row: 1, col: 0, w: 3, d: 3, value: 0.72, valuePal: 'stale', label: 'dial', sub: '72% of SLA used' },
+      { id: 'n-step', kind: 'step', zone: 'm2', row: 1, col: 1, w: 4, d: 2.6, pal: 'teal', label: 'step', sub: 'one transform' },
+      { id: 'n-dec', kind: 'decision', zone: 'm2', row: 2, col: 0, w: 3.4, d: 3.4, pal: 'plum', label: 'decision', sub: 'the flow branches' },
+      { id: 'n-globe', kind: 'globe', zone: 'm3', w: 3, d: 3, label: 'globe', sub: 'the outside world' },
+      { id: 'n-term', kind: 'terminal', zone: 'm3', w: 3, h: 2.6, pal: 'exist', label: 'terminal', sub: 'a CLI or agent run' },
+      { id: 'n-rack', kind: 'rack', zone: 'm3', row: 1, col: 0, w: 2.4, d: 2.4, h: 4, slots: 5, down: [1], pal: 'exist', label: 'rack', sub: '1 of 5 down' },
+    ],
+    arrows: [{ from: 'n-msg', to: 'n-stream' }, { from: 'n-stream', to: 'n-globe' }],
+  };
+  IsoMap.render(document.getElementById('s-more'), more, { static: true, scale: 13 });
+  // three ways a line meets the one control
+  const gates = {
+    plates: [{ id: 'g1', pal: 'gh', name: 'SOURCES' }, { id: 'g2', pal: 'ours', name: 'THE CONTROL' }, { id: 'g3', pal: 'vendor', name: 'TARGETS' }],
+    objs: [
+      { id: 'q1', zone: 'g1', w: 2.6, d: 2.6, h: 1.4, label: 'checked' },
+      { id: 'q3', zone: 'g1', row: 1, w: 2.6, d: 2.6, h: 1.4, label: 'skips it' },
+      { id: 'q2', zone: 'g1', row: 2, w: 2.6, d: 2.6, h: 1.4, label: 'not covered' },
+      { id: 'gg', kind: 'gate', zone: 'g2', w: 1.5, d: 10.5, h: 4, pal: 'gate', label: 'the gate', sub: 'covers the first two lanes' },
+      { id: 'r1', zone: 'g3', w: 2.6, d: 2.6, h: 1.4, pal: 'vendor', label: 'through' },
+      { id: 'r3', zone: 'g3', row: 1, w: 2.6, d: 2.6, h: 1.4, pal: 'vendor', label: 'over' },
+      { id: 'r2', zone: 'g3', row: 2, w: 2.6, d: 2.6, h: 1.4, pal: 'vendor', label: 'around' },
+    ],
+    arrows: [{ from: 'q1', to: 'gg' }, { from: 'gg', to: 'r1', label: 'through the arch' }, { from: 'q2', to: 'r2', label: 'passes the end, unchecked' }, { from: 'q3', to: 'r3', hop: 'gg', label: 'hop: bridges over it' }],
+  };
+  IsoMap.render(document.getElementById('s-gates'), gates, { static: true, scale: 13 });
+  IsoMap.renderSet([
+    { svg: document.getElementById('s-before'), scene: JSON.parse(JSON.stringify(mig)), opts: { static: true, scale: 13, state: 'before' } },
+    { svg: document.getElementById('s-after'), scene: JSON.parse(JSON.stringify(mig)), opts: { static: true, scale: 13, state: 'after' } },
+  ]);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "danielgwilson-skills",
+  "owner": {
+    "name": "Daniel G Wilson",
+    "url": "https://github.com/danielgwilson"
+  },
+  "description": "Daniel G Wilson's agent skills, as an installable plugin.",
+  "plugins": [
+    {
+      "name": "danielgwilson",
+      "source": "./",
+      "description": "Agent skills from Daniel G Wilson. First up: isometric 3D diagrams for pages and decks.",
+      "category": "productivity",
+      "keywords": ["skills", "diagrams", "isometric", "architecture", "visualization"]
+    }
+  ]
+}

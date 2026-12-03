@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Platform Stack Map</title>
+<!-- Worked example, a platform drawn as a stack of layers: users float above, the platform sits on an access-rules slab, which sits on a data slab.
+     The scene is entirely fictional (Acme, a made-up clinic booking platform). Copy this file and the assets/ folder beside it.
+     Lines are 3D paths (p) that run only along x, along y or straight up and down; the engine works out what hides what.
+     Plates take thick, edgeName and texture; the pin and the card carry two facts that hang off a lower slab and off the control. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Schibsted+Grotesk:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/iso.css">
+<style>
+  :root { --ink: #18212A; --ink-2: #45525F; --ink-3: #637180; --paper: #FFFFFF; --accent: #D11F45;
+          --font-sans: 'Schibsted Grotesk', system-ui, sans-serif; --font-mono: 'JetBrains Mono', ui-monospace, monospace; }
+  :root[data-theme="dark"] { --ink: #E8EDF2; --ink-2: #B6C0CA; --ink-3: #8C99A6; --paper: #0F1419; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-sans); }
+  main { max-width: 1280px; margin: 0 auto; padding: 40px 16px 80px; }
+  .label { font-family: var(--font-mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+  h2 { font-size: clamp(1.5rem, 3.4vw, 2.4rem); line-height: 1.12; margin: 8px 0 12px; max-width: 26ch; text-wrap: balance; }
+  .lede { max-width: 62ch; color: var(--ink-2); font-size: 17px; line-height: 1.5; margin: 0; }
+  /* legend swatches for the three line styles and the two marks that have no stock swatch */
+  .iso-legend .lg-solid i, .iso-legend .lg-reads i, .iso-legend .lg-fails i { height: 0; width: 22px; border: 0; border-top: 2.5px solid #45525F; }
+  .iso-legend .lg-reads i { border-top-style: dashed; }
+  .iso-legend .lg-fails i { border-top: 2.5px dashed #D11F45; }
+  .iso-legend .lg-dot i { width: 12px; height: 12px; border-radius: 50%; background: #F84866; border: 1.4px solid #B5153A; }
+</style>
+</head>
+<body>
+<main>
+  <section id="map">
+    <span class="label">Example · Acme booking platform, one week</span>
+    <h2>One eligibility check guards every booking, and nothing backs it up</h2>
+    <p class="lede">Three kinds of user reach one scheduling API. It runs on rules nobody fully owns, over tables that are going stale. The check fails 4.1% of 1,200 weekly bookings and has no fallback.</p>
+
+    <div class="iso-stage pair">
+      <div class="walk" role="group" aria-label="Walk one booking">
+        <button id="walk-play" class="walk-btn walk-main" aria-pressed="false">▶ Walk one booking</button>
+        <button id="walk-prev" class="walk-btn" aria-label="Previous step">‹</button>
+        <button id="walk-next" class="walk-btn" aria-label="Next step">›</button>
+        <button id="walk-reset" class="walk-btn" aria-label="Reset">Reset</button>
+        <span class="iso-looks" id="iso-looks" role="group" aria-label="Look"><span class="iso-looks-lab">Look</span><button class="walk-btn" data-look="outline" aria-pressed="false">Outline</button><button class="walk-btn" data-look="shaded" aria-pressed="true">Shaded</button><button class="walk-btn" data-look="quiet" aria-pressed="false">Quiet</button></span>
+        <span id="walk-n" class="walk-n"></span>
+        <div id="walk-dots" class="walk-dots" aria-label="Steps"></div>
+        <p id="walk-t" class="walk-t" aria-live="polite">Press play to follow one made-up booking down through the layers, or hover any piece.</p>
+      </div>
+      <div class="iso-wrap" data-iso-wrap tabindex="0" aria-label="Isometric map of a booking platform as a stack of three layers. On a phone it fits the width and zooms to each step.">
+        <svg id="iso" role="img" aria-label="Three user plates float above a platform slab: the patient app, the staff console and an ops agent. All three call one scheduling API. A booking passes an eligibility check, which writes it to the booking store or sends it to a failed-bookings pile. Below the platform sit an access-rules slab, where 54 of 300 rules have no owner, and a data slab with 24 tables, 5 of them stale."></svg>
+        <div class="iso-tip" id="iso-tip" hidden></div>
+      </div>
+      <div class="iso-legend" aria-label="Legend">
+        <span class="lg-solid"><i></i>Solid line: a call or a write</span>
+        <span class="lg-reads"><i></i>Dashed line: a read</span>
+        <span class="lg-fails"><i></i>Red dashed line: it fails here</span>
+        <span class="lg-dot"><i></i>Filled dot: a rule nobody owns</span>
+        <span class="lg-unit" style="--lg:#FBE3A0;--lg-s:#9A6B00"><i></i>Yellow block: a stale table</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="../assets/iso-map.js"></script>
+<script>
+(function () {
+  const tip = (t, tag, ...b) => ({ t, tag, b });
+  // the scene-building code below is the bench scene (bench/scenes/stack.js), unchanged
+  const make = () => {
+    // No coordinates: the engine stacks the slabs, sets the users in a row above, puts what stands on a lower slab in
+    // the strip that shows, pins the note to a filled dot, and routes every line. The platform's size is typed so the
+    // access slab has exactly 300 dots.
+    const plates = [
+      { id: 'data', under: 'access', pal: 'gh', edgeName: 'Data', texture: { kind: 'grid', pal: 'exist' },
+        tip: tip('Data layer', 'The bottom slab', 'Where the platform reads its facts: 24 tables, one block each. Five are stale, so anything built on them can be out of date.') },
+      { id: 'access', under: 'plat', pal: 'gh', edgeName: 'Access rules', texture: { kind: 'dots', on: 0.18, pal: 'gate' },
+        tip: tip('Access rules', 'Who may do what', '300 rules decide which role can read or change a record. Each dot is one rule; the 54 filled ones have no named owner, so nobody reviews them.') },
+      { id: 'plat', w: 22, d: 18, pal: 'ours', edgeName: 'Acme platform',
+        tip: tip('Acme platform', 'Ours', 'The services we run: the scheduling API, the eligibility check, the booking store and the rules sheet. Every user call lands here first.') },
+      { id: 'c-app', float: true, above: 'plat', pal: 'gh',
+        tip: tip('Patient surface', 'Outside the platform', 'The plate patients book from. It floats because we do not run the phone or the browser.') },
+      { id: 'c-con', float: true, above: 'plat', pal: 'gh',
+        tip: tip('Staff surface', 'Outside the platform', 'The plate front-desk staff book from. Staff use it for patients who call.') },
+      { id: 'c-agt', float: true, above: 'plat', pal: 'gh',
+        tip: tip('Agent surface', 'Outside the platform', 'The plate the ops agent works from. It calls the platform the same way a person does.') },
+    ];
+    const objs = [
+      // who uses it
+      { id: 'app', kind: 'screen', zone: 'c-app', w: 3.4, d: 0.9, h: 2.6, pal: 'fresh', label: '',
+        tip: tip('Patient app', 'Ours, live', 'Where patients pick a slot, in two taps. It sends the most traffic, and its calls go out over HTTPS.') },
+      { id: 'con', kind: 'screen', zone: 'c-con', w: 3.4, d: 0.9, h: 2.6, pal: 'exist', label: '',
+        tip: tip('Staff console', 'Existing tool', 'The internal console staff already use. It calls the same API over REST, so a staff booking gets the same check.') },
+      { id: 'agt', kind: 'chip', zone: 'c-agt', w: 3.2, d: 3.2, h: 0.7, pal: 'fresh', label: '',
+        tip: tip('Ops agent', 'Ours, live', 'A software agent that rebooks patients. It reaches the API through MCP and gets no shortcut around the check.') },
+      // the platform
+      { id: 'api', zone: 'plat', col: 0, w: 4.4, d: 4.4, h: 2.4, pal: 'fresh', label: 'Scheduling API', sub: '1,200 bookings a week',
+        tip: tip('Scheduling API', 'Ours, live', 'The one door for all three users. It takes about 1,200 bookings a week and hands each to the eligibility check.') },
+      { id: 'check', kind: 'gate', zone: 'plat', col: 1, w: 1.5, d: 5.6, h: 4.2, pal: 'gate', label: '',
+        tip: tip('Eligibility check', 'The control', 'Looks up insurance before a booking is saved. It stops 4.1% of 1,200 a week, and when the insurer API is down there is no fallback.'),
+        card: { title: 'Eligibility check', tag: 'The control', at: [118, -64], from: [18, -4], rows: [['Checked a week', '1,200'], ['Fail rate', '4.1%', 'warn'], ['Insurer API', 'up', 'ok'], ['Fallback', 'none', 'bad'], ['Owner', 'Platform']] } },
+      { id: 'store', kind: 'cyl', zone: 'plat', col: 2, w: 3.6, d: 3.6, h: 2.8, pal: 'exist', label: 'Booking store', sub: '1.3M rows',
+        tip: tip('Booking store', 'Existing', 'Holds every visit that passed the check: 1.3M rows. Only the check writes to it.') },
+      { id: 'rules', kind: 'sheet', zone: 'plat', row: 1, col: 0, w: 4.2, d: 3.2, flag: [2], label: 'Eligibility rules', sub: '31 rows, 1 flagged',
+        tip: tip('Eligibility rules', 'A sheet the check reads', '31 rows that say which plans count as active. One row is flagged as out of date, and a wrong row blocks a good booking.') },
+      { id: 'failed', kind: 'docs', zone: 'plat', row: 1, col: 2, w: 3, d: 2.4, n: 4, pal: 'gate', label: 'Failed bookings', sub: '49 a week',
+        tip: tip('Failed bookings', 'Worked by hand', '49 a week land here with the reason "insurance inactive". Front-desk staff call each patient back.') },
+      // a note that hangs from a filled dot on the access slab
+      { id: 'k-access', kind: 'pin', zone: 'access', pal: 'gate', label: '54 of 300 have no owner', sub: 'filled dot = a rule nobody owns',
+        tip: tip('Rules with no owner', 'On the access slab', '54 of 300 access rules, 18%, have no named owner. A rule nobody owns is never reviewed, so it can stay wrong for years.') },
+      // the data slab: one block per table; the engine sets them on the floor grid, inside the strip that shows
+      { id: 'src', kind: 'units', zone: 'data', cols: 12, cell: 0.78, gap: 0.22, h: 0.7, counts: [{ n: 19, pal: 'off' }, { n: 5, pal: 'stale' }], label: '24 tables', sub: '5 stale, the yellow ones',
+        tip: tip('Source tables', 'One block per table', '24 tables feed the platform: 19 fresh and 5 stale, the yellow blocks. A stale table makes the rules built on it quietly wrong.') },
+    ];
+    const arrows = [
+      // users to the API: the engine takes each line off its user's plate, straight down, then along the floor
+      { from: 'app', to: 'api', label: 'HTTPS' },
+      { from: 'con', to: 'api', label: 'REST' },
+      { from: 'agt', to: 'api', label: 'MCP' },
+      // on the platform floor
+      { from: 'api', to: 'check', label: 'book' },
+      { from: 'check', to: 'store', label: 'write visit' },
+      { from: 'rules', to: 'check', dash: true, label: 'reads', toSide: 'y+' }, // into the gate's front end, where the arrowhead shows
+      { from: 'check', to: 'failed', red: true, label: 'insurance inactive' },
+    ];
+    const index = [{ label: 'Patient app', to: 'app' }, { label: 'Staff console', to: 'con' }, { label: 'Ops agent', to: 'agt' }];
+    return { plates, objs, arrows, index, layout: { gap: 4.4, rowGap: 5 } }; // a little more room between the things on the platform, for a name on each short line
+  };
+  const scene = make();
+  scene.steps = [
+    { hot: ['app'], t: '1. A patient opens the app and picks a Tuesday 9:30 slot. This booking is made up.' },
+    { hot: ['app', 'api'], go: ['app>api'], t: '2. The app calls the scheduling API over HTTPS. The staff console (REST) and the ops agent (MCP) use the same door.' },
+    { hot: ['api', 'check', 'rules'], go: ['api>check', 'rules>check'], t: '3. The API hands the booking to the eligibility check, which reads 31 rules to see whether the plan is active.' },
+    { hot: ['check', 'failed'], go: ['check>failed'], t: '4. If the plan is inactive the booking stops here. 49 a week do, and there is no fallback when the insurer API is down.' },
+    { hot: ['check', 'store'], go: ['check>store'], t: '5. This one passes, so the check writes the visit to the booking store, which now holds 1.3M rows.' },
+    { hot: ['access', 'k-access'], t: '6. Under the platform, 300 access rules decide who may read that row. 54 of them have no owner.' },
+    { hot: ['data', 'src'], t: '7. Under those, 24 tables feed the rules. 5 are stale, so the check can act on old facts.' },
+  ];
+  const $ = (id) => document.getElementById(id);
+  IsoMap.render($('iso'), scene, {
+    look: 'shaded',
+    lookSwitch: $('iso-looks'),
+    tipEl: $('iso-tip'),
+    walk: { play: $('walk-play'), prev: $('walk-prev'), next: $('walk-next'), reset: $('walk-reset'), n: $('walk-n'), t: $('walk-t'), dots: $('walk-dots'), idleText: $('walk-t').textContent, interval: 3400 },
+  });
+})();
+</script>
+</body>
+</html>

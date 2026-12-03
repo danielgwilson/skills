@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supply Chain Map</title>
+<!-- Worked example, a business drawn with the props add-on (assets/props.js, loaded after iso-map.js): silo, factory, warehouse, truck, crate, towers,
+     checklist, warning, fxstack and container stand in for what each thing is.
+     The scene is entirely fictional (Northfield Supply, a made-up distributor, one made-up week). Copy this file and the assets/ folder beside it.
+     Objects sit on a cell grid; every line is a floor path between the middle of one side of a footprint and the middle of another. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Schibsted+Grotesk:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/iso.css">
+<style>
+  :root { --ink: #18212A; --ink-2: #45525F; --ink-3: #637180; --paper: #FFFFFF; --accent: #D11F45;
+          --font-sans: 'Schibsted Grotesk', system-ui, sans-serif; --font-mono: 'JetBrains Mono', ui-monospace, monospace; }
+  :root[data-theme="dark"] { --ink: #E8EDF2; --ink-2: #B6C0CA; --ink-3: #8C99A6; --paper: #0F1419; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-sans); }
+  main { max-width: 1280px; margin: 0 auto; padding: 40px 16px 80px; }
+  .label { font-family: var(--font-mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+  h2 { font-size: clamp(1.5rem, 3.4vw, 2.4rem); line-height: 1.12; margin: 8px 0 12px; max-width: 26ch; text-wrap: balance; }
+  .lede { max-width: 62ch; color: var(--ink-2); font-size: 17px; line-height: 1.5; margin: 0; }
+  .iso-legend .lg-solid i, .iso-legend .lg-reads i, .iso-legend .lg-fails i { height: 0; width: 22px; border: 0; border-top: 2.5px solid #45525F; }
+  .iso-legend .lg-reads i { border-top-style: dashed; }
+  .iso-legend .lg-fails i { border-top: 2.5px dashed #D11F45; }
+</style>
+</head>
+<body>
+<main>
+  <section id="map">
+    <span class="label">Example · Northfield Supply, one week</span>
+    <h2>12 of 310 shipments went out late, and the warehouse is where they slipped</h2>
+    <p class="lede">Raw stock becomes product at Plant 12A, waits in the warehouse and rides out on trucks to 214 customer accounts. A missed loading slot at the warehouse, plus inbound containers arriving behind it, produced this week's late shipments.</p>
+
+    <div class="iso-stage walk-right">
+      <div class="walk" role="group" aria-label="Walk one order">
+        <button id="walk-play" class="walk-btn walk-main" aria-pressed="false">▶ Walk one order</button>
+        <button id="walk-prev" class="walk-btn" aria-label="Previous step">‹</button>
+        <button id="walk-next" class="walk-btn" aria-label="Next step">›</button>
+        <button id="walk-reset" class="walk-btn" aria-label="Reset">Reset</button>
+        <span class="iso-looks" id="iso-looks" role="group" aria-label="Look"><span class="iso-looks-lab">Look</span><button class="walk-btn" data-look="outline" aria-pressed="false">Outline</button><button class="walk-btn" data-look="shaded" aria-pressed="true">Shaded</button><button class="walk-btn" data-look="quiet" aria-pressed="false">Quiet</button></span>
+        <span id="walk-n" class="walk-n"></span>
+        <div id="walk-dots" class="walk-dots" aria-label="Steps"></div>
+        <p id="walk-t" class="walk-t" aria-live="polite">Press play to follow one made-up order from raw stock to a late shipment, or hover any piece.</p>
+      </div>
+      <div class="iso-wrap" data-iso-wrap tabindex="0" aria-label="Isometric map of a distribution business drawn with props. On a phone it fits the width and zooms to each step.">
+        <svg id="iso" role="img" aria-label="Raw stock in a silo feeds Plant 12A, which ships to a warehouse. Inventory also stocks the warehouse. The warehouse loads trucks that deliver to open orders, which customers place. A reorder rule fires when the silo falls under 40 percent. A red dashed line runs from the warehouse to 12 late shipments, and inbound containers arrive at the same place."></svg>
+        <div class="iso-tip" id="iso-tip" hidden></div>
+      </div>
+      <div class="iso-legend" aria-label="Legend">
+        <span class="lg-solid"><i></i>Solid line: stock or an order moving</span>
+        <span class="lg-reads"><i></i>Dashed line: a rule that triggers</span>
+        <span class="lg-fails"><i></i>Red dashed line: it fails here</span>
+        <span class="lg-unit" style="--lg:#FBE3A0;--lg-s:#9A6B00"><i></i>Amber warning: this week's late shipments</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="../assets/iso-map.js"></script>
+<script src="../assets/props.js"></script>
+<script>
+(function () {
+  const tip = (t, tag, ...b) => ({ t, tag, b });
+  // the scene-building code below is the bench scene (bench/scenes/supply.js), unchanged except for tips
+  const make = () => {
+    const PX = 9.4, PY = 9.6, X0 = 2.2, Y0 = 2.4, CELL = 5.2;
+    const at = (c, r, w, d) => ({ x: X0 + c * PX + (CELL - w) / 2, y: Y0 + r * PY + (CELL - d) / 2, w, d });
+    const O = {
+      silo:   { ...at(0, 0, 3.4, 3.4), kind: 'silo', n: 2, pal: 'exist', label: 'Raw stock', sub: '62% full',
+                tip: tip('Raw stock', 'Two silos', 'Holds the material Plant 12A turns into product. At 62% full, it is well above the 40% line that triggers a reorder.') },
+      plant:  { ...at(1, 0, 5.2, 4.6), kind: 'factory', pal: 'exist', label: 'Plant 12A', sub: '4,100 units made',
+                tip: tip('Plant 12A', 'Our factory', 'Made 4,100 units this week and sends them all to the warehouse. Output is steady, so it is not the cause of the late shipments.') },
+      rule:   { ...at(2, 0, 3.2, 3.2), kind: 'fxstack', pal: 'fresh', label: 'Reorder rule', sub: 'fires under 40%',
+                tip: tip('Reorder rule', 'A rule, not a place', 'Tells the plant to order more raw stock when the silo drops under 40%. It has not fired this week.') },
+      cust:   { ...at(3, 0, 4.2, 4.2), kind: 'towers', pal: 'exist', label: 'Customers', sub: '214 accounts',
+                tip: tip('Customers', 'Outside the business', '214 accounts that place orders. Each tower is a customer site, and each order is promised for a delivery slot.') },
+      inv:    { ...at(0, 1, 3.6, 3.6), kind: 'crate', n: 4, pal: 'key', label: 'Inventory', sub: '3,400 units',
+                tip: tip('Inventory', 'Stock on hand', '3,400 units already in crates, shelved to fill orders. It tops up the warehouse alongside the plant.') },
+      wh:     { ...at(1, 1, 5.2, 4.2), kind: 'warehouse', pal: 'exist', label: 'Warehouse', sub: '38 docks',
+                tip: tip('Warehouse', 'The busy point', '38 loading docks. Everything the plant makes and inventory holds passes through, so one missed loading slot delays a whole truck.') },
+      fleet:  { ...at(2, 1, 5.2, 2.6), kind: 'truck', pal: 'blue', label: 'Fleet', sub: '18 trucks out',
+                tip: tip('Fleet', 'On the road', '18 trucks out right now, run by two carriers. 310 shipments left the docks this week.') },
+      orders: { ...at(3, 1, 3, 3.4), kind: 'checklist', n: 1, pal: 'vendor', label: 'Orders', sub: '1,240 open',
+                tip: tip('Orders', 'The open list', '1,240 orders are open. A customer placed each one and a delivered truck closes it.') },
+      late:   { ...at(1, 2, 3, 3), kind: 'warning', n: 2, pal: 'stale', label: '', // the card is its name: a chip here would sit on the arrowhead
+               
+                tip: tip('Late shipments', 'The problem', '12 of 310 shipments, 3.9%, left after their slot. Carrier A had 7 and Carrier B had 5; the oldest is 4 days late.'),
+                card: { title: 'Late shipments', tag: 'This week', at: [-242, -172], from: [-10, 10], rows: [['Total', '12', 'bad'], ['Carrier A', '7', 'warn'], ['Carrier B', '5', 'warn'], ['Oldest', '4 days']] } },
+      inb:    { ...at(2, 2, 5, 2.2), kind: 'container', n: 2, pal: 'teal', label: 'Inbound', sub: '40 containers',
+                tip: tip('Inbound', 'Coming in', '40 containers on their way to the warehouse. When they arrive during a loading slot they compete with outgoing trucks for the same docks.') },
+    };
+    const objs = Object.entries(O).map(([id, o]) => ({ id, z: 0.6, ...o }));
+    // each line names the side it leaves by and the side it arrives on; the engine joins the middles of the two sides
+    const arrows = [
+      { from: 'silo', to: 'plant', fromSide: 'x+', toSide: 'x-', label: 'feeds' },
+      { from: 'plant', to: 'wh', fromSide: 'y+', toSide: 'y-', label: 'ships' },
+      { from: 'inv', to: 'wh', fromSide: 'x+', toSide: 'x-', label: 'stocks' },
+      { from: 'wh', to: 'fleet', fromSide: 'x+', toSide: 'x-', label: 'loads' },
+      { from: 'fleet', to: 'orders', fromSide: 'x+', toSide: 'x-', label: 'delivers' },
+      { from: 'cust', to: 'orders', fromSide: 'y+', toSide: 'x+', label: 'order' },
+      { from: 'rule', to: 'plant', fromSide: 'x-', toSide: 'x+', label: 'reorders', dash: true },
+      { from: 'wh', to: 'late', fromSide: 'y+', toSide: 'y-', label: 'misses the slot', red: true },
+      { from: 'inb', to: 'late', fromSide: 'x-', toSide: 'x+', label: 'arrives' },
+    ];
+    const plates = [{ id: 'biz', x: 0, y: 0, z: 0, w: X0 * 2 + 3 * PX + CELL, d: Y0 * 2 + 2 * PY + CELL + 1.6, pal: 'gh', edgeName: 'Northfield Supply, one week', drops: false,
+      tip: tip('Northfield Supply', 'One week, made up', 'A made-up distributor: one plant, one warehouse, 18 trucks and 214 customer accounts. Everything on the plate happened in a single week.') }];
+    return { plates, objs, arrows };
+  };
+  const scene = make();
+  scene.steps = [
+    { hot: ['silo', 'plant'], go: ['silo>plant'], t: '1. Raw stock leaves the silo for Plant 12A. The silo is 62% full this week.' },
+    { hot: ['silo', 'rule', 'plant'], go: ['rule>plant'], t: '2. The reorder rule only fires under 40%, so it stays quiet. Plant 12A makes 4,100 units.' },
+    { hot: ['plant', 'wh'], go: ['plant>wh'], t: '3. The plant ships the finished units to the warehouse, which has 38 docks.' },
+    { hot: ['cust', 'orders'], go: ['cust>orders'], t: '4. One of 214 customers places an order, which joins the 1,240 already open. It is made up.' },
+    { hot: ['inv', 'wh'], go: ['inv>wh'], t: '5. The warehouse fills that order from 3,400 units of inventory, topped up by the plant.' },
+    { hot: ['wh', 'fleet', 'orders'], go: ['wh>fleet', 'fleet>orders'], t: '6. A truck should load and go. 18 trucks are out, and 310 shipments left this week.' },
+    { hot: ['inb', 'wh'], go: ['inb>late'], t: '7. 40 inbound containers arrive around the same dock slots, so the warehouse runs short of docks.' },
+    { hot: ['wh', 'late'], go: ['wh>late'], t: '8. The order misses its slot and is one of 12 late, of 310: 7 on Carrier A and 5 on Carrier B.' },
+  ];
+  const $ = (id) => document.getElementById(id);
+  IsoMap.render($('iso'), scene, {
+    look: 'shaded',
+    lookSwitch: $('iso-looks'),
+    tipEl: $('iso-tip'),
+    walk: { play: $('walk-play'), prev: $('walk-prev'), next: $('walk-next'), reset: $('walk-reset'), n: $('walk-n'), t: $('walk-t'), dots: $('walk-dots'), idleText: $('walk-t').textContent, interval: 3400 },
+  });
+})();
+</script>
+</body>
+</html>
