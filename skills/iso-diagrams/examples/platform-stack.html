@@ -137,6 +137,7 @@
   const $ = (id) => document.getElementById(id);
   IsoMap.render($('iso'), scene, {
     look: 'shaded',
+    zoom: true,
     lookSwitch: $('iso-looks'),
     tipEl: $('iso-tip'),
     walk: { play: $('walk-play'), prev: $('walk-prev'), next: $('walk-next'), reset: $('walk-reset'), n: $('walk-n'), t: $('walk-t'), dots: $('walk-dots'), idleText: $('walk-t').textContent, interval: 3400 },

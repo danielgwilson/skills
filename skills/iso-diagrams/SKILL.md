@@ -90,6 +90,7 @@ Open the one closest to your story before writing a scene; copying its structure
 
 - The template page is self-contained, with its own fonts and tokens. To put the figure inside a styled report, keep the `<section>` and scripts and load the page's own stylesheet before `iso.css`. `iso.css` reads `--ink`, `--font-sans` and `--font-mono` when they exist.
 - On a slide, render with `{ static: true, hot: [...] }`. One scene can serve several slides, each lighting what its title claims.
+- For a big map a reader explores, render with `zoom: true`.
 - Before and after go side by side through `IsoMap.renderSet`, so positions line up.
 - Give the figure company where it helps: a synced log (`walk.onStep`), a list or swimlane that calls `api.focus(ids, text)`, or a cutaway map of one piece.
 - A new version of a page keeps every figure the old one had.

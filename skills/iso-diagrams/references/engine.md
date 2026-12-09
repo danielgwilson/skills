@@ -248,6 +248,7 @@ IsoMap.render(svg, scene, {
   static: false,                  // true: no listeners, no tooltips, no fit; slides and screenshots
   hot: [ids],                     // start with these highlighted
   fit: 'auto',                    // narrow screens fit the map and zoom to each step; false = sideways scroll
+  zoom: true,                     // drag to pan, wheel or pinch to zoom, double-click to return; { max: 4 } sets the deepest zoom
 })
 ```
 
@@ -270,6 +271,8 @@ IsoMap.render(svg, scene, {
 ## Phone
 
 With `fit: 'auto'` and a wrapper narrower than 720 px, the whole map fits the width and each `go` or `focus` animates the viewBox to the highlighted pieces. Reset zooms back out. Keep each step's `hot` set local so the zoom has somewhere to go.
+
+With `zoom: true`, a finger on the map moves the map instead of the page. The reader can explore between steps, and the next `go` or `focus` returns control to the walk, including the automatic step zoom on narrow screens.
 
 ## Pitfalls already hit
 

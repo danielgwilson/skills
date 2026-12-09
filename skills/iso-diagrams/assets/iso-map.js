@@ -27,12 +27,12 @@
    opts = { tipEl, walk: { play, prev, next, reset, n, t, dots, idleText, interval, onStep(i, step) },
             look: 'outline' (default; 'ink' still works) | 'shaded' | 'quiet' | 'lit' | 'lit-dark', lookSwitch (an element holding
             buttons with data-look), state, logos, logoFills, palettes, plateStyles, scale,
-            static (no listeners: slides and screenshots), hot: [ids], fit: 'auto'|false, badges: false (no step badges), panels: false (don't grow the frame to clear the floating walk and legend) }
+            static (no listeners: slides and screenshots), hot: [ids], fit: 'auto'|false, zoom: true|{ max: 4 }, badges: false (no step badges), panels: false (don't grow the frame to clear the floating walk and legend) }
 
    Behavior: draws after document.fonts.ready (label widths); hover dims everything not connected; click or tap
    pins a tooltip; Escape or outside click unpins; the walk moves a dot along each step's arrows and leaves the
    arrows it has walked tinted; arrow keys step when the map has focus; reduced motion skips animation. Narrow
-   screens fit the map and zoom to each step. When drawn, the svg gets data-iso="ready" and the api is pushed to
+   screens fit the map and zoom to each step; opt-in zoom lets the reader pan and zoom the view. When drawn, the svg gets data-iso="ready" and the api is pushed to
    IsoMap.instances. api.audit() measures label overlaps, covered plate names, hidden objects, arrows and heads,
    and returns { issues, stats } for scripts/iso-check.mjs.
 
@@ -1596,6 +1596,7 @@
     const wrap = svg.closest('[data-iso-wrap]') || svg.parentElement;
     if (wrap) { wrap.classList.toggle('iso-dark', dark); const stg = wrap.closest('.iso-stage'); if (stg) stg.classList.toggle('iso-dark-stage', dark); }
     const fitMode = opts.fit !== false && !opts.static;
+    const zoom = !!opts.zoom && !opts.static && !!wrap;
     const narrow = () => fitMode && wrap && wrap.clientWidth > 0 && wrap.clientWidth < 720;
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let zoomRaf = null;
@@ -1606,7 +1607,7 @@
       zoomRaf = requestAnimationFrame(tick);
     }
     function zoomToHot() {
-      if (!narrow()) return;
+      if (!narrow()) { if (zoom && vb.some((v, i) => Math.abs(v - full[i]) > 0.01)) zoomTo(full); return; }
       const boxes = [];
       for (const id of lastSet) if (groups[id] && !plates.includes(byId[id])) boxes.push(groups[id].getBBox());
       svg.querySelectorAll('.olab.hot, .alab.hot, .signal.hot, .card.hot, .idx-item.hot').forEach(t => boxes.push(t.getBBox())); // a lit thing's card and its name in the pointing row are part of what the reader has to see
@@ -1656,6 +1657,38 @@
     let pinned = null, walking = false, step = -1, timer = null, raf = null, fitRO = null, lastFocus = null;
     const ac = typeof AbortController === 'function' ? new AbortController() : null, sig = ac ? { signal: ac.signal } : undefined;
     const ui = opts.walk || {};
+    let dragging = false;
+
+    if (zoom) {
+      wrap.classList.add('iso-zoom');
+      const max = Number.isFinite(+opts.zoom.max) && +opts.zoom.max >= 1 ? +opts.zoom.max : 4;
+      const points = new Map(); let anchor = null, swallow = false;
+      const mid = () => { const p = [...points.values()].slice(0, 2); return p.length === 1 ? [p[0].x, p[0].y, 0] : [(p[0].x + p[1].x) / 2, (p[0].y + p[1].y) / 2, Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y)]; };
+      const toSvg = (x, y) => { const ctm = svg.getScreenCTM(); if (!ctm) return null; const p = svg.createSVGPoint(); p.x = x; p.y = y; return p.matrixTransform(ctm.inverse()); };
+      const moveView = (from, to, scale) => {
+        const a = toSvg(from[0], from[1]), b = toSvg(to[0], to[1]); if (!a || !b) return;
+        const w = Math.max(full[2] / max, Math.min(full[2], vb[2] / scale)), ratio = w / vb[2], h = vb[3] * ratio;
+        const x = a.x - (b.x - vb[0]) * ratio, y = a.y - (b.y - vb[1]) * ratio;
+        setVB([Math.max(full[0], Math.min(full[0] + full[2] - w, x)), Math.max(full[1], Math.min(full[1] + full[3] - h, y)), w, h]);
+      };
+      wrap.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (points.size >= 2) return;
+        if (!points.size) { swallow = false; dragging = false; }
+        cancelAnimationFrame(zoomRaf); points.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }); anchor = mid();
+      }, sig);
+      window.addEventListener('pointermove', e => {
+        const p = points.get(e.pointerId); if (!p) return;
+        p.x = e.clientX; p.y = e.clientY;
+        if (!dragging && [...points.values()].some(q => Math.hypot(q.x - q.x0, q.y - q.y0) >= 4)) { dragging = true; swallow = true; wrap.classList.add('iso-dragging'); }
+        if (dragging) { const next = mid(); moveView(anchor, next, anchor[2] && next[2] ? next[2] / anchor[2] : 1); anchor = next; }
+      }, sig);
+      const end = e => { if (!points.has(e.pointerId)) return; points.delete(e.pointerId); if (points.size) anchor = mid(); else { dragging = false; wrap.classList.remove('iso-dragging'); } };
+      window.addEventListener('pointerup', end, sig); window.addEventListener('pointercancel', end, sig);
+      wrap.addEventListener('click', e => { if (swallow) { swallow = false; e.preventDefault(); e.stopImmediatePropagation(); } }, Object.assign({ capture: true }, sig));
+      wrap.addEventListener('wheel', e => { e.preventDefault(); cancelAnimationFrame(zoomRaf); const d = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? wrap.clientHeight : 1); moveView([e.clientX, e.clientY], [e.clientX, e.clientY], Math.exp(-d * 0.002)); }, Object.assign({ passive: false }, sig));
+      wrap.addEventListener('dblclick', () => zoomTo(full), sig);
+    }
 
     // a static map on a narrow screen fits the width (no zoom, nothing to step through)
     if (opts.static && wrap && wrap.clientWidth > 0 && wrap.clientWidth < 720) { wrap.classList.add('iso-fit'); svg.style.minWidth = '0'; svg.style.minHeight = '0'; }
@@ -1663,6 +1696,7 @@
       applyFit();
       if (window.ResizeObserver && wrap) { fitRO = new ResizeObserver(() => applyFit()); fitRO.observe(wrap); }
       const showTip = (id, evt) => {
+        if (dragging) return;
         const o = byId[id]; if (!o || !o.tip || !tipEl) { if (!walking) highlight([id]); return; }
         tipEl.innerHTML = `<span class="tip-tag">${esc(o.tip.tag || '')}</span><b>${esc(o.tip.t)}</b>` + (o.tip.b || []).map(s => `<p>${esc(s)}</p>`).join('');
         tipEl.hidden = false;
@@ -1947,7 +1981,7 @@
     // one frame for several renders (before / after), so positions line up across them
     function setFrame(v) { full = v.slice(); setVB(full); }
     // a pin made from a name has no focus to lose, so a redraw (setLook) drops it here
-    function destroy() { stop(); pinned = null; if (tipEl) tipEl.hidden = true; clearHi(); cancelAnimationFrame(raf); cancelAnimationFrame(zoomRaf); if (ac) ac.abort(); if (fitRO) fitRO.disconnect(); }
+    function destroy() { stop(); pinned = null; if (tipEl) tipEl.hidden = true; clearHi(); cancelAnimationFrame(raf); cancelAnimationFrame(zoomRaf); if (ac) ac.abort(); if (fitRO) fitRO.disconnect(); if (zoom) wrap.classList.remove('iso-zoom', 'iso-dragging'); }
     return { go, clear, reset, focus, audit, svg, scene, look, destroy, resume, step: () => step, state: () => ({ step, playing: !!timer, focus: lastFocus }), frame: () => full.slice(), bounds: () => natural.slice(), setFrame };
   }
 
