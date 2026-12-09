@@ -6,6 +6,8 @@
 .iso-wrap { position: relative; overflow-x: auto; margin-top: var(--space-5, 24px); border-top: var(--border-strong, 1.5px solid #18212A); border-bottom: var(--border-hair, 1px solid #E3E8ED); padding: var(--space-3, 12px) 0; background: #FFFFFF; }
 .iso-wrap svg { display: block; width: 100%; min-width: var(--iso-min, 980px); height: auto; }
 .iso-wrap.iso-fit svg { min-width: 0; }
+.iso-wrap.iso-zoom svg { touch-action: none; cursor: grab; }
+.iso-wrap.iso-zoom.iso-dragging svg, .iso-wrap.iso-zoom.iso-dragging svg * { cursor: grabbing; }
 .iso-wrap svg text { font-family: var(--font-sans, 'Schibsted Grotesk', system-ui, sans-serif); }
 .iso-wrap svg .mono { font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace); }
 .iso-wrap svg .olab, .iso-wrap svg .alab { paint-order: stroke; stroke: #FFFFFF; stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }

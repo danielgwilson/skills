@@ -265,6 +265,84 @@ if (against) for (const n of ['agent-guardrails', 'build-loop', 'data-freshness'
   check(`${n}: frame matches the other copy`, Math.abs(a[2] - b[2]) <= 1 && Math.abs(a[3] - b[3]) <= 1, `${a.join(',')} there, ${b.join(',')} here`);
 }
 
+// 6. Drag to pan and zoom.
+{
+  const plain = await open(ex(skill, 'agent-guardrails'));
+  await plain.page.locator('svg[data-iso="ready"]').scrollIntoViewIfNeeded();
+  const p = await plain.page.locator('svg[data-iso="ready"]').boundingBox();
+  const px = p.x + p.width / 2, py = (Math.max(0, p.y) + Math.min(900, p.y + p.height)) / 2;
+  await plain.page.mouse.move(px, py); await plain.page.mouse.down(); await plain.page.mouse.move(px + 40, py + 30); await plain.page.mouse.up();
+  const untouched = await plain.page.evaluate(() => { const a = IsoMap.instances[0]; return { on: a.svg.closest('.iso-wrap').classList.contains('iso-zoom'), vb: a.svg.getAttribute('viewBox').split(/\s+/).map(Number), frame: a.frame() }; });
+  check('without zoom: no class and a drag leaves the frame alone', !untouched.on && untouched.vb.every((v, i) => Math.abs(v - untouched.frame[i]) < 0.1), JSON.stringify(untouched));
+  await plain.page.close();
+
+  const { page, errors } = await open(ex(skill, 'platform-stack'));
+  const svg = page.locator('svg[data-iso="ready"]'); await svg.scrollIntoViewIfNeeded();
+  const r = await svg.boundingBox(), x = r.x + r.width * 0.5, y = (Math.max(0, r.y) + Math.min(900, r.y + r.height)) / 2;
+  const view = () => page.evaluate(() => { const a = IsoMap.instances[0]; return { vb: a.svg.getAttribute('viewBox').split(/\s+/).map(Number), frame: a.frame() }; });
+  const inside = ({ vb, frame }) => vb[0] >= frame[0] - 0.1 && vb[1] >= frame[1] - 0.1 && vb[0] + vb[2] <= frame[0] + frame[2] + 0.1 && vb[1] + vb[3] <= frame[1] + frame[3] + 0.1;
+  const point = () => page.evaluate(([x, y]) => { const s = IsoMap.instances[0].svg, p = s.createSVGPoint(); p.x = x; p.y = y; const q = p.matrixTransform(s.getScreenCTM().inverse()); return [q.x, q.y]; }, [x, y]);
+  await page.mouse.move(x, y); const beforePoint = await point(); await page.mouse.wheel(0, -300); await page.waitForTimeout(100); const afterPoint = await point(), zoomed = await view();
+  check('wheel zoom keeps the point under the cursor fixed', zoomed.vb[2] < zoomed.frame[2] && Math.hypot(beforePoint[0] - afterPoint[0], beforePoint[1] - afterPoint[1]) < 1 && inside(zoomed), JSON.stringify({ beforePoint, afterPoint, zoomed }));
+  await page.mouse.down(); await page.mouse.move(x + 40, y + 30, { steps: 5 }); await page.mouse.up(); const dragged = await view();
+  check('a mouse drag pans inside the frame', inside(dragged) && dragged.vb.some((v, i) => i < 2 && Math.abs(v - zoomed.vb[i]) > 1), JSON.stringify({ zoomed, dragged }));
+  await page.mouse.wheel(0, -10000); await page.waitForTimeout(100); const deepest = await view();
+  await page.mouse.wheel(0, 10000); await page.waitForTimeout(100); const widest = await view();
+  check('wheel zoom stays between one quarter of the frame and the whole frame', deepest.vb[2] >= deepest.frame[2] / 4 - 0.1 && deepest.vb[2] <= deepest.frame[2] / 4 + 0.1 && widest.vb[2] <= widest.frame[2] + 0.1 && Math.abs(widest.vb[2] - widest.frame[2]) < 0.1 && inside(deepest) && inside(widest), JSON.stringify({ deepest, widest }));
+  await page.mouse.wheel(0, -300); await page.waitForTimeout(100); await page.mouse.dblclick(x, y); await page.waitForTimeout(600); const home = await view();
+  check('double-click returns to the frame', home.vb.every((v, i) => Math.abs(v - home.frame[i]) < 0.1), JSON.stringify(home));
+
+  const name = await page.evaluate(() => {
+    const a = IsoMap.instances[0];
+    for (const t of a.svg.querySelectorAll('.labels .olab[data-for]')) {
+      if (!a.scene.objs.some(o => o.id === t.dataset.for && o.tip)) continue;
+      t.scrollIntoView({ block: 'center', inline: 'center' });
+      const r = t.getBoundingClientRect();
+      for (let fy = 0.3; fy <= 0.7; fy += 0.2) for (let fx = 0.1; fx <= 0.9; fx += 0.1) { const x = r.left + r.width * fx, y = r.top + r.height * fy, hit = document.elementFromPoint(x, y); if (hit && hit.closest('[data-for]') === t) return { x, y }; }
+    }
+    return null;
+  });
+  if (name) {
+    await page.mouse.move(name.x, name.y); await page.mouse.down(); await page.mouse.move(name.x + 1, name.y); await page.mouse.up(); await page.mouse.move(2, 2);
+    const pinned = await page.evaluate(() => !document.getElementById('iso-tip').hidden);
+    await page.mouse.click(2, 2); await page.mouse.move(name.x, name.y); await page.mouse.down(); await page.mouse.move(name.x + 20, name.y, { steps: 4 }); await page.mouse.up(); await page.mouse.move(2, 2);
+    const dragPinned = await page.evaluate(() => !document.getElementById('iso-tip').hidden);
+    check('a small click pins a name; a drag does not', pinned && !dragPinned, JSON.stringify({ pinned, dragPinned }));
+  } else check('a small click pins a name; a drag does not', false, 'no name took the pointer');
+  await svg.scrollIntoViewIfNeeded(); const rr = await svg.boundingBox(), wx = rr.x + rr.width / 2, wy = (Math.max(0, rr.y) + Math.min(900, rr.y + rr.height)) / 2;
+  await page.mouse.move(wx, wy); await page.mouse.wheel(0, -300); await page.waitForTimeout(100); const beforeWalk = await view(); await page.evaluate(() => IsoMap.instances[0].go(1)); await page.waitForTimeout(600); const walked = await view();
+  check('on a wide screen the next step returns to the frame', beforeWalk.vb[2] < beforeWalk.frame[2] && walked.vb.every((v, i) => Math.abs(v - walked.frame[i]) < 0.1), JSON.stringify({ beforeWalk, walked }));
+  const options = await page.evaluate(async () => {
+    const old = IsoMap.instances[0], s = old.svg, scene = old.scene; old.destroy();
+    const custom = await IsoMap.render(s, scene, { zoom: { max: 2 } }), wrap = s.closest('.iso-wrap'), r = s.getBoundingClientRect();
+    wrap.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: -10000, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+    const width = +s.getAttribute('viewBox').split(/\s+/)[2], frame = custom.frame(); custom.destroy();
+    const still = await IsoMap.render(s, scene, { zoom: true, static: true }), staticClass = wrap.classList.contains('iso-zoom'); still.destroy();
+    return { width, frame, staticClass };
+  });
+  check('a custom maximum limits zoom and static ignores it', Math.abs(options.width - options.frame[2] / 2) < 0.1 && !options.staticClass, JSON.stringify(options));
+  check('pan and zoom: no page errors', errors.length === 0, errors.join(' | '));
+  await page.close();
+
+  const phone = await browser.newPage({ viewport: { width: 390, height: 900 }, hasTouch: true }), phoneErrors = [];
+  phone.on('pageerror', e => phoneErrors.push(String(e))); await phone.goto(pathToFileURL(ex(skill, 'platform-stack')).href);
+  await phone.waitForFunction(() => window.IsoMap && IsoMap.instances.length && document.querySelector('svg[data-iso="ready"]'));
+  const touch = await phone.evaluate(async () => {
+    const a = IsoMap.instances[0], s = a.svg, wrap = s.closest('.iso-wrap'), r = s.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const send = (type, id, px, py) => (type === 'pointerdown' ? wrap : window).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: id, pointerType: 'touch', clientX: px, clientY: py, button: 0 }));
+    const vb = () => s.getAttribute('viewBox').split(/\s+/).map(Number);
+    send('pointerdown', 1, x - 30, y); send('pointerdown', 2, x + 30, y); send('pointermove', 2, x + 90, y); send('pointerup', 2, x + 90, y); send('pointerup', 1, x - 30, y); const pinch = vb();
+    send('pointerdown', 3, x, y); send('pointermove', 3, x + 30, y + 20); send('pointerup', 3, x + 30, y + 20); const pan = vb();
+    const si = a.scene.steps.findIndex(step => (step.go || []).length); a.go(si); await new Promise(resolve => setTimeout(resolve, 900));
+    const lit = [...s.querySelectorAll('.obj.hot:not(.plate), .seg.hot, .olab.hot, .alab.hot')].map(e => e.getBBox()), x0 = Math.min(...lit.map(b => b.x)), y0 = Math.min(...lit.map(b => b.y)), x1 = Math.max(...lit.map(b => b.x + b.width)), y1 = Math.max(...lit.map(b => b.y + b.height));
+    return { frame: a.frame(), pinch, pan, step: vb(), lit: [x0, y0, x1 - x0, y1 - y0] };
+  });
+  check('touch pinch zooms and one finger pans inside the frame', touch.pinch[2] < touch.frame[2] && touch.pan.some((v, i) => i < 2 && Math.abs(v - touch.pinch[i]) > 1) && inside({ vb: touch.pan, frame: touch.frame }), JSON.stringify(touch));
+  check('after touch gestures the phone walk frames the lit things', touch.step[2] < touch.lit[2] + 120 && touch.step[3] < touch.lit[3] + 160, JSON.stringify(touch));
+  check('touch pan and zoom: no page errors', phoneErrors.length === 0, phoneErrors.join(' | '));
+  await phone.close();
+}
+
 await browser.close();
 for (const r of results) console.log(`${r.pass ? 'PASS' : 'FAIL'}  ${r.name}${r.pass || !r.detail ? '' : '\n      ' + r.detail}`);
 const failed = results.filter(r => !r.pass).length;
